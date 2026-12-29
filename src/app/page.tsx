@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getProfile, listEvents } from "@/db/repo";
+import { activeProfileId } from "@/db/active";
 import { buildSheet } from "@/engine/sheet";
 import { StatusScreen } from "@/components/StatusScreen";
 import { loadExampleData } from "./actions";
@@ -8,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 export default async function StatusPage({ searchParams }: { searchParams: Promise<{ logged?: string }> }) {
   const sp = await searchParams;
-  const profile = await getProfile();
+  const pid = await activeProfileId();
+  const profile = await getProfile(pid);
   if (!profile) {
     return (
       <div className="page">
@@ -23,7 +25,7 @@ export default async function StatusPage({ searchParams }: { searchParams: Promi
       </div>
     );
   }
-  const events = await listEvents();
+  const events = await listEvents(pid);
   const sheet = buildSheet(profile, events);
   return (
     <div className="page">

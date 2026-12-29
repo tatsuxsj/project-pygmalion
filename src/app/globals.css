@@ -204,3 +204,33 @@ main{padding:0 0 48px}
 }
 @media (max-width: 520px){ .mside{grid-template-columns:1fr} .grid3,.grid4{grid-template-columns:1fr} }
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+
+/* share card */
+.sharecard{max-width:820px;margin:0 auto;background:var(--pb);border:1px solid var(--hl);border-radius:16px;padding:22px 24px;display:grid;gap:18px;color:var(--txt)}
+.sc-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--lab)}
+.sc-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:center}
+.sc-big{font-family:var(--head);font-size:64px;line-height:1;font-weight:600;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.sc-big small{font-family:var(--mono);font-size:12px;color:var(--lab);margin-left:8px;font-weight:400}
+.sc-stats,.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--hl);border:1px solid var(--hl);border-radius:8px;overflow:clip}
+.sc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sc-stats>div,.sc-grid>div{background:var(--pb);padding:10px 12px;display:grid;gap:2px}
+.sc-stats span,.sc-grid span,.sc-attrs span{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--lab)}
+.sc-stats b,.sc-grid b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.sc-stats em,.sc-grid em,.sc-attrs em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--acc)}
+.sc-attrs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.sc-attrs>div{display:grid;justify-items:center;gap:1px;padding:8px 4px;border:1px solid var(--hl);border-radius:6px}
+.sc-attrs b{font-family:var(--head);font-size:22px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.sc-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--lab);border-top:1px solid var(--hl);padding-top:12px}
+@media (max-width:640px){.sc-hero{grid-template-columns:1fr}.sc-attrs{grid-template-columns:repeat(4,minmax(0,1fr))}.sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* print: report and card */
+@media print{
+  :root{--bg:#fff;--pb:#fff;--hl:#d8dde6;--txt:#111;--lab:#555;--acc:#0a7f99;--acc2:#c4452c;--trk:#eef1f5}
+  .topbar,.no-print,.nav,.tools,.banner,.x,.ev form{display:none!important}
+  body{background:#fff;color:#111}
+  .page{max-width:none;padding:0}
+  .mside{border:1px solid var(--hl)}
+  .panel{break-inside:avoid}
+  .sharecard{border-color:#ccc}
+  a{color:inherit}
+}

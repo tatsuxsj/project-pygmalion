@@ -9,12 +9,12 @@ import { FILL_FRAG, GHOST_COLORS, GHOST_FILL_FRAG, GHOST_LINE_FRAG, GHOST_VERT, 
 import { MUSCLES, MUSCLE_REGION, RING_DEFS, TOUR } from "./regions";
 import { useSelection } from "@/components/selection";
 
+export type HeatMode = "change" | "grecian" | "symmetry";
 export interface BodyViewerProps {
   shape: BodyShapeParams;
   snapshots: Snapshot[];
-  heat: Partial<Record<RegionKey, number>>;
+  heats: Record<HeatMode, Partial<Record<RegionKey, number>>>;
   ringLabels: Partial<Record<RegionKey, string>>;
-  hasData: boolean;
   units: "imperial" | "metric";
 }
 
@@ -33,8 +33,10 @@ export function BodyViewer(props: BodyViewerProps) {
   const regionLabelRef = useRef<HTMLElement>(null);
   const sel = useSelection();
   const [ghostIdx, setGhostIdx] = useState<number | null>(null);
-  const stateRef = useRef({ props, ghostIdx, hover: sel.hover, selected: sel.selected, setHover: sel.setHover, setSelected: sel.setSelected, setTour: sel.setTour });
-  stateRef.current = { props, ghostIdx, hover: sel.hover, selected: sel.selected, setHover: sel.setHover, setSelected: sel.setSelected, setTour: sel.setTour };
+  const [mode, setMode] = useState<HeatMode>("change");
+  const heat = props.heats[mode]; const hasData = Object.values(heat).some((v) => v != null);
+  const stateRef = useRef({ props, heat, hasData, ghostIdx, hover: sel.hover, selected: sel.selected, setHover: sel.setHover, setSelected: sel.setSelected, setTour: sel.setTour });
+  stateRef.current = { props, heat, hasData, ghostIdx, hover: sel.hover, selected: sel.selected, setHover: sel.setHover, setSelected: sel.setSelected, setTour: sel.setTour };
 
   useEffect(() => {
     const canvasEl = canvasRef.current, lab = labRef.current; if (!canvasEl || !lab) return;
@@ -156,7 +158,7 @@ export function BodyViewer(props: BodyViewerProps) {
           P[i3] = x; P[i3 + 1] = y; P[i3 + 2] = z; PN[i3] = nx; PN[i3 + 1] = ny; PN[i3 + 2] = nz;
         }
       }
-      function paintHeat() { const h = stateRef.current.props.heat; const vals = new Float32Array(MUSCLES.length); for (let r = 0; r < MUSCLES.length; r++) { const key = MUSCLE_REGION[r]; vals[r] = key && h[key] != null ? Math.max(-1, Math.min(1, h[key] as number)) : 0; } for (let i = 0; i < N; i++) { let v = 0; for (let r = 0; r < MUSCLES.length; r++) if (vals[r] !== 0) v += vals[r] * seg.masks[r][i]; heatArr[i] = v; } heatAttr.needsUpdate = true; }
+      function paintHeat() { const h = stateRef.current.heat; const vals = new Float32Array(MUSCLES.length); for (let r = 0; r < MUSCLES.length; r++) { const key = MUSCLE_REGION[r]; vals[r] = key && h[key] != null ? Math.max(-1, Math.min(1, h[key] as number)) : 0; } for (let i = 0; i < N; i++) { let v = 0; for (let r = 0; r < MUSCLES.length; r++) if (vals[r] !== 0) v += vals[r] * seg.masks[r][i]; heatArr[i] = v; } heatAttr.needsUpdate = true; }
       function paintTour(r0: number, r1: number, frc: number, pulse: number) { const m0 = seg.masks[r0], m1 = seg.masks[r1]; for (let i = 0; i < N; i++) heatArr[i] = ((1 - frc) * m0[i] + frc * m1[i]) * pulse; heatAttr.needsUpdate = true; }
       function paintSel(r: number) { const m = r >= 0 ? seg.masks[r] : null; for (let i = 0; i < N; i++) selArr[i] = m ? m[i] : 0; selAttr.needsUpdate = true; }
 
@@ -188,7 +190,7 @@ export function BodyViewer(props: BodyViewerProps) {
         if (hoverPending) { const hr = pick(hoverPending); hoverPending = null; const cur = st.hover ?? -1; if (hr !== cur) st.setHover(hr >= 0 ? hr : null); canvas.style.cursor = dragging ? "grabbing" : hr >= 0 && MUSCLE_REGION[hr] ? "pointer" : "grab"; }
         const pulse = reduce ? 1 : 0.75 + 0.25 * Math.sin(t * 3.0); U.uPulse.value = pulse;
         const selected = st.selected ?? -1, hover = st.hover ?? -1;
-        if (st.props.hasData) { const key = JSON.stringify(st.props.heat); if (key !== lastHeatKey) { lastHeatKey = key; paintHeat(); } if (lastTour !== -2) { lastTour = -2; st.setTour(null); } }
+        if (st.hasData) { const key = JSON.stringify(st.heat); if (key !== lastHeatKey) { lastHeatKey = key; paintHeat(); } if (lastTour !== -2) { lastTour = -2; st.setTour(null); } }
         else { const phase = reduce ? 0 : (t / 2.6) % TOUR.length; const i0 = Math.floor(phase), frc = phase - i0; const r0 = TOUR[i0], r1 = TOUR[(i0 + 1) % TOUR.length]; paintTour(r0, r1, frc, pulse); const tr = frc < 0.5 ? r0 : r1; if (tr !== lastTour) { lastTour = tr; st.setTour(tr); } }
         const selR = selected >= 0 ? selected : hover;
         if (selR !== lastSelected) { lastSelected = selR; paintSel(selR); U.uSelRing.value = selected >= 0 ? ringFor(selected) : -1; U.uHovRing.value = selected < 0 ? ringFor(hover) : -1; }
@@ -211,8 +213,8 @@ export function BodyViewer(props: BodyViewerProps) {
     <div className="mbody">
       <canvas ref={canvasRef} aria-label="Live 3D body" />
       <div ref={labRef} className="mlabels" />
-      <div className="hud top"><span>{props.hasData ? "Scan shell · heatmap" : "Scan shell · tour"}</span><span>drag to rotate · click a muscle</span></div>
-      {props.hasData && !ghost && <div className="leg"><i /><span>circumference up · down vs previous</span></div>}
+      <div className="hud top"><span>{hasData ? "Overlay" : "Tour"}</span><div className="seg" style={{ pointerEvents: "auto" }} role="group" aria-label="Overlay">{(["change", "grecian", "symmetry"] as HeatMode[]).map((m) => <button key={m} type="button" className={mode === m ? "on" : ""} onClick={() => setMode(m)}>{m}</button>)}</div></div>
+      {hasData && !ghost && <div className="leg"><i /><span>{mode === "change" ? "circumference up · down vs previous" : mode === "grecian" ? "at target · below target" : "even · one side behind"}</span></div>}
       <div className="hud bot"><span>Region <b ref={regionLabelRef}>hover a muscle</b></span><span>{props.shape.fem > 0.5 ? "female base" : "male base"} · {Object.keys(props.shape.girthsM).length} of 9 girths fitted</span></div>
     </div>
     {snaps.length > 0 && (

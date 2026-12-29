@@ -10,8 +10,13 @@ const RING_KEYS: RegionKey[] = ["chest", "waist", "hips", "upperArm", "thigh", "
 
 export function StatusScreen({ sheet }: { sheet: Sheet }) {
   const p = sheet.profile; const units = p.units;
-  const heat: Partial<Record<RegionKey, number>> = {}; let hasData = false;
-  for (const k of Object.keys(sheet.regions) as RegionKey[]) { const d = sheet.regions[k].deltaCm; if (d != null) { heat[k] = d / 1.5; hasData = true; } }
+  const change: Partial<Record<RegionKey, number>> = {}, grecian: Partial<Record<RegionKey, number>> = {}, symmetry: Partial<Record<RegionKey, number>> = {};
+  for (const k of Object.keys(sheet.regions) as RegionKey[]) {
+    const r = sheet.regions[k];
+    if (r.deltaCm != null) change[k] = r.deltaCm / 1.5;
+    if (r.progress != null && r.currentCm != null && r.targetCm != null) grecian[k] = k === "waist" || k === "hips" ? Math.max(-1, Math.min(1, (r.currentCm - r.targetCm) / (0.08 * r.targetCm))) : Math.max(-1, Math.min(0.2, (r.currentCm - r.targetCm) / (0.12 * r.targetCm)));
+    if (r.symmetry != null) symmetry[k] = -Math.min(1, (100 - r.symmetry) / 3);
+  }
   const ringLabels: Partial<Record<RegionKey, string>> = {};
   for (const k of RING_KEYS) { const r = sheet.regions[k]; ringLabels[k] = r.currentCm != null ? (r.leftCm != null && r.rightCm != null ? sheet.regions[k].display.current.split("· R ")[1] ?? r.display.current : r.display.current) : "—"; }
   const w = sheet.weight; const c = sheet.composition; const bf = sheet.bodyFat;
@@ -23,7 +28,7 @@ export function StatusScreen({ sheet }: { sheet: Sheet }) {
     <SelectionProvider>
       <div className="status">
         <div className="mcol">
-          <BodyViewer shape={sheet.shape} snapshots={sheet.snapshots} heat={heat} ringLabels={ringLabels} hasData={hasData} units={units} />
+          <BodyViewer shape={sheet.shape} snapshots={sheet.snapshots} heats={{ change, grecian, symmetry }} ringLabels={ringLabels} units={units} />
           <VitalsStrip v={sheet.vitals} />
         </div>
         <div className="mright">
@@ -41,6 +46,9 @@ export function StatusScreen({ sheet }: { sheet: Sheet }) {
             <Panel title="Proportion" right="score">{sheet.groups.proportion.map((s) => <ScoreRow key={s.key} s={s} />)}</Panel>
             <Panel title="Symmetry" right="left vs right">{sheet.groups.symmetry.map((s) => <ScoreRow key={s.key} s={s} />)}</Panel>
             <Panel title="Metabolism" right="Katch-McArdle">{sheet.groups.metabolism.map((s) => <Row key={s.key} label={s.label} value={s.display} tone={s.key === "balance" ? "acc" : undefined} />)}</Panel>
+            {sheet.groups.capability.some((c) => c.score != null) && (
+              <Panel title="Tests" right={`${sheet.counts.tests} logged · score`}>{sheet.groups.capability.filter((c) => c.score != null).map((s) => <ScoreRow key={s.key} s={s} />)}</Panel>
+            )}
             <Panel title="Conditions" right="now">{sheet.conditions.length ? sheet.conditions.map((c) => <ConditionRow key={c.key} c={c} />) : <Row label="No conditions yet" value="log more data" dim />}</Panel>
             <Panel title="Attributes" right="3 to 20 · modifier · derived from the sheet" wide>
               <div className="stats">

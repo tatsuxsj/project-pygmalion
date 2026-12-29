@@ -5,9 +5,9 @@ import { appendEvents, upsertProfile } from "./repo";
  * Example data: a 34-year-old male on a moderate cut for 90 days. Weigh-ins most days,
  * four full scans about a month apart, a handful of check-ins with vitals.
  */
-export async function seedExample(now = new Date()): Promise<{ events: number }> {
+export async function seedExample(profileId: number, now = new Date()): Promise<{ events: number }> {
   const DAY = 86_400_000;
-  await upsertProfile({
+  await upsertProfile(profileId, {
     name: "James", sex: "male", birthDate: "1992-05-14", heightCm: 180.3, wristCm: 17.0, ankleCm: 22.6,
     activity: "moderate", trainingAgeYears: 3, phase: "cut", units: "imperial", scanCadenceDays: 28, targetBodyFatPct: 15,
   });
@@ -39,8 +39,11 @@ export async function seedExample(now = new Date()): Promise<{ events: number }>
     rows.push({ kind: "check_in", occurredAt: new Date(now.getTime() - d * DAY - 1 * 3600_000), payload: {
       feel: (3 + Math.floor(rnd() * 3)) as 3 | 4 | 5, training: trainings[d % trainings.length], nutrition: rnd() < 0.75 ? "on" : "mostly",
       sleepHours: +(6.6 + rnd() * 1.6).toFixed(1), restingHr: 55 + Math.floor(rnd() * 4), systolic: 116 + Math.floor(rnd() * 6), diastolic: 74 + Math.floor(rnd() * 5),
+      spo2: 97 + Math.floor(rnd() * 2), hrvMs: 62 + Math.floor(rnd() * 18), steps: 7800 + Math.floor(rnd() * 4200), calories: 2250 + Math.floor(rnd() * 300), proteinG: 160 + Math.floor(rnd() * 40),
     } });
   }
-  const n = await appendEvents(rows);
+  rows.push({ kind: "test", occurredAt: new Date(now.getTime() - 70 * DAY), payload: { pushups: 38, plankSec: 125, squat1rmKg: 130, bench1rmKg: 95, deadlift1rmKg: 160, gripKg: 52 } });
+  rows.push({ kind: "test", occurredAt: new Date(now.getTime() - 8 * DAY), payload: { pushups: 44, plankSec: 150, squat1rmKg: 137.5, bench1rmKg: 100, deadlift1rmKg: 170, gripKg: 54, jumpCm: 52, mileSec: 468 } });
+  const n = await appendEvents(profileId, rows);
   return { events: n };
 }

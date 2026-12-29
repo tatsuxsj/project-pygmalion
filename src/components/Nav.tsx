@@ -8,7 +8,9 @@ const LINKS = [
   { href: "/log", label: "Log" },
   { href: "/scans", label: "Scans" },
   { href: "/history", label: "History" },
+  { href: "/photos", label: "Photos" },
   { href: "/profile", label: "Profile" },
+  { href: "/people", label: "People" },
 ];
 
 export function Nav() {

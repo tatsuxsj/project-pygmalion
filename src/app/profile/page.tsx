@@ -1,11 +1,13 @@
 import { getProfile } from "@/db/repo";
+import { activeProfileId } from "@/db/active";
 import { cmToIn } from "@/engine/units";
 import { clearAllData, loadExampleData, saveProfile } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProfilePage() {
-  const p = await getProfile();
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+  const sp = await searchParams; const pid = await activeProfileId();
+  const p = sp.new ? null : await getProfile(pid);
   const units = p?.units ?? "imperial";
   const ft = p ? Math.floor(p.heightCm / 30.48) : "", inch = p ? Math.round(((p.heightCm % 30.48) / 2.54) * 10) / 10 : "";
   const len = (cm: number | null | undefined) => (cm == null ? "" : units === "imperial" ? cmToIn(cm).toFixed(1) : cm.toFixed(1));
@@ -48,7 +50,8 @@ export default async function ProfilePage() {
         <div className="actions" style={{ marginTop: 10 }}>
           <form action={loadExampleData}><button className="btn ghost" type="submit">Replace with example data</button></form>
           <form action={clearAllData}><button className="btn danger" type="submit">Clear all data</button></form>
-          <span className="hint">Example data is a 90-day cut with four full scans. Clearing removes the profile and every event.</span>
+          <a className="btn ghost" href="/import">Import / export</a>
+          <span className="hint">Example data is a 90-day cut with four full scans. Clearing removes this profile and every event.</span>
         </div>
       </div>
     </div>

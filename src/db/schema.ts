@@ -1,4 +1,10 @@
-import { date, index, integer, jsonb, pgTable, real, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { customType, date, index, integer, jsonb, pgTable, real, serial, text, timestamp } from "drizzle-orm/pg-core";
+
+const customBytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType() { return "bytea"; },
+  toDriver(value: Buffer) { return value; },
+  fromDriver(value: Buffer | Uint8Array) { return Buffer.isBuffer(value) ? value : Buffer.from(value); },
+});
 
 export const profiles = pgTable("profiles", {
   id: integer("id").primaryKey(),
@@ -21,11 +27,22 @@ export const profiles = pgTable("profiles", {
 /** Append-only log. Every weigh-in, measurement and check-in is a row; nothing is updated in place. */
 export const events = pgTable("events", {
   id: serial("id").primaryKey(),
+  profileId: integer("profile_id").notNull().default(1),
   kind: text("kind").notNull(),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   payload: jsonb("payload").notNull(),
-}, (t) => [index("events_occurred_idx").on(t.occurredAt)]);
+}, (t) => [index("events_occurred_idx").on(t.occurredAt), index("events_profile_idx").on(t.profileId)]);
+
+export const photos = pgTable("photos", {
+  id: serial("id").primaryKey(),
+  profileId: integer("profile_id").notNull().default(1),
+  takenAt: timestamp("taken_at", { withTimezone: true }).notNull(),
+  view: text("view").notNull(),
+  mime: text("mime").notNull(),
+  bytes: customBytea("bytes").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const ENSURE_SQL = `
 CREATE TABLE IF NOT EXISTS profiles (
@@ -53,4 +70,16 @@ CREATE TABLE IF NOT EXISTS events (
   payload jsonb NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_occurred_idx ON events (occurred_at);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS profile_id integer NOT NULL DEFAULT 1;
+CREATE INDEX IF NOT EXISTS events_profile_idx ON events (profile_id);
+CREATE TABLE IF NOT EXISTS photos (
+  id serial PRIMARY KEY,
+  profile_id integer NOT NULL DEFAULT 1,
+  taken_at timestamptz NOT NULL,
+  view text NOT NULL,
+  mime text NOT NULL,
+  bytes bytea NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS photos_profile_idx ON photos (profile_id, taken_at)
 `;

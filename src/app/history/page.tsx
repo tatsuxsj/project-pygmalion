@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getProfile, listEvents } from "@/db/repo";
+import { activeProfileId } from "@/db/active";
 import { buildSheet, type RegionKey } from "@/engine/sheet";
-import type { BodyEvent, CheckInPayload, MeasurementPayload, WeighInPayload } from "@/engine/types";
+import type { BodyEvent, CheckInPayload, MeasurementPayload, TestPayload, WeighInPayload } from "@/engine/types";
 import { cmToIn, fmtLength, fmtMass, kgToLb } from "@/engine/units";
 import { removeEvent } from "../actions";
 
@@ -39,16 +40,25 @@ function describe(e: BodyEvent, units: "imperial" | "metric"): string {
     const extra: string[] = []; if (p.skinfoldsMm) extra.push(`${Object.keys(p.skinfoldsMm).length} skinfolds`); if (p.biaBodyFatPct != null) extra.push(`scale ${p.biaBodyFatPct}%`);
     return `${parts.length === 13 ? "Full scan · " : ""}${parts.join(" · ")}${extra.length ? " · " + extra.join(" · ") : ""}${p.note ? ` · ${p.note}` : ""}`;
   }
+  if (e.kind === "test") {
+    const t = e.payload as TestPayload; const b: string[] = [];
+    if (t.squat1rmKg) b.push(`squat ${fmtMass(t.squat1rmKg, units)}`); if (t.bench1rmKg) b.push(`bench ${fmtMass(t.bench1rmKg, units)}`); if (t.deadlift1rmKg) b.push(`deadlift ${fmtMass(t.deadlift1rmKg, units)}`);
+    if (t.gripKg) b.push(`grip ${fmtMass(t.gripKg, units)}`); if (t.pushups) b.push(`${t.pushups} push-ups`); if (t.plankSec) b.push(`plank ${Math.floor(t.plankSec / 60)}:${String(t.plankSec % 60).padStart(2, "0")}`);
+    if (t.mileSec) b.push(`mile ${Math.floor(t.mileSec / 60)}:${String(t.mileSec % 60).padStart(2, "0")}`); if (t.jumpCm) b.push(`jump ${fmtLength(t.jumpCm, units)}`); if (t.note) b.push(t.note);
+    return b.join(" · ") || "test";
+  }
   const p = e.payload as CheckInPayload; const bits: string[] = [];
   if (p.feel) bits.push(`feel ${p.feel}/5`); if (p.training) bits.push(`training ${p.training}`); if (p.nutrition) bits.push(`nutrition ${p.nutrition}`);
-  if (p.sleepHours) bits.push(`sleep ${p.sleepHours} h`); if (p.restingHr) bits.push(`RHR ${p.restingHr}`); if (p.systolic) bits.push(`BP ${p.systolic}/${p.diastolic ?? "—"}`); if (p.note) bits.push(p.note);
+  if (p.sleepHours) bits.push(`sleep ${p.sleepHours} h`); if (p.restingHr) bits.push(`RHR ${p.restingHr}`); if (p.systolic) bits.push(`BP ${p.systolic}/${p.diastolic ?? "—"}`);
+  if (p.spo2) bits.push(`SpO₂ ${p.spo2}%`); if (p.hrvMs) bits.push(`HRV ${p.hrvMs}`); if (p.steps) bits.push(`${p.steps.toLocaleString()} steps`); if (p.calories) bits.push(`${p.calories} kcal`); if (p.proteinG) bits.push(`${p.proteinG} g protein`);
+  if (p.session) bits.push(p.session); if (p.note) bits.push(p.note); if (p.source && p.source !== "manual") bits.push(p.source);
   return bits.join(" · ") || "check-in";
 }
 
 export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ region?: string }> }) {
   const sp = await searchParams;
-  const profile = await getProfile(); if (!profile) redirect("/profile");
-  const units = profile.units; const events = await listEvents(); const sheet = buildSheet(profile, events);
+  const pid = await activeProfileId(); const profile = await getProfile(pid); if (!profile) redirect("/profile");
+  const units = profile.units; const events = await listEvents(pid); const sheet = buildSheet(profile, events);
   const region = (REGION_CHIPS.includes(sp.region as RegionKey) ? sp.region : "waist") as RegionKey;
   const w = sheet.weight;
   const conv = (kg: number) => (units === "imperial" ? kgToLb(kg) : kg);

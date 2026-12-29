@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export const QUEUE_KEY = "pyg-queue";
-export interface QueuedEvent { kind: "weigh_in" | "measurement" | "check_in"; fields: Record<string, string>; queuedAt: string }
+export interface QueuedEvent { kind: "weigh_in" | "measurement" | "check_in" | "test"; fields: Record<string, string>; queuedAt: string }
 
 export function readQueue(): QueuedEvent[] { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch { return []; } }
 export function writeQueue(q: QueuedEvent[]) { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch {} window.dispatchEvent(new Event("pyg-queue")); }

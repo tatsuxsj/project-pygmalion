@@ -2,7 +2,7 @@
 
 A body scanner and status screen for your own stats. You log weight and measurements whenever you decide to; every save recomputes body composition, proportions, symmetry, metabolism and a D&D-style attribute block, and paints the change onto a real human mesh you can rotate and click.
 
-Phase 1 (Baseline) and Phase 2 (Full sheet) are implemented: profile intake, weigh-in, measurements, optional check-in, the composition engine, the append-only event log with history charts, the attribute sheet, the live 3D body with 21 selectable muscle regions, a body shape driven by your own girths and body fat, ghost overlays of past scans with a timeline scrubber, the full scan report, the vitals monitor strip, PWA install with offline logging, and the Bioscan (light) and Obsidian (dark) themes.
+All four roadmap phases are implemented except pose presets (which need a rigged mesh) and authentication: profile intake, weigh-in, measurements, optional check-in, the composition engine, the append-only event log with history charts, the attribute sheet, the live 3D body with 21 selectable muscle regions, a body shape driven by your own girths and body fat, ghost overlays of past scans with a timeline scrubber, the full scan report, the vitals monitor strip, PWA install with offline logging, and the Bioscan (light) and Obsidian (dark) themes.
 
 ## Run it
 
@@ -45,10 +45,30 @@ Every measurement becomes a snapshot. The scrubber under the body overlays any p
 
 `/scans` shows the full report for any scan: the ensemble body fat with each estimator's value, standard error and inverse-variance weight, lean and fat mass, FFMI and ceiling, every girth against the previous and first scan, proportion and symmetry scores, data quality as of that date, and the method behind each number.
 
+## Tests, vitals, nutrition
+
+The Log page has a Tests tab for occasional capability tests: one-rep maxes, grip, push-ups, plank, mile, vertical jump. Each sharpens an attribute: lifts and grip feed STR, the mile and steps feed END, the jump feeds DEX, push-ups and plank feed CON. Check-ins take SpO₂, HRV, steps, calories, protein and a one-line training session. Three or more days of calories give an adaptive TDEE (intake minus the weight trend's energy balance).
+
+## People
+
+One install holds a household or a coach's roster. `/people` lists profiles and switches the active one for this browser (cookie); every event and photo belongs to a profile.
+
+## Import and export
+
+`/import` reads CSV from scales and wearables (date column plus any of weight, body fat, resting HR, HRV, SpO₂, sleep, steps, calories, protein, blood pressure, matched by header name), Apple Health `export.xml` (weight, body fat, resting HR, HRV, SpO₂, steps, dietary energy and protein, sleep, aggregated per local day) and Pygmalion JSON exports. Imports are deduplicated per source and day. `/api/export?format=json|csv` downloads everything for the active profile.
+
+## Photos
+
+`/photos` stores front, side and back photos in the database (resized to 1400 px in the browser first) and compares any two side by side or overlaid, with a grid, four adjustable guide lines and scale and position nudges for the second photo.
+
+## Overlays, share card, print
+
+The body has three overlay modes: change since the previous measurement, distance from the Grecian target, and left-right symmetry. `/scans/card` renders a shareable summary card for any scan; the report and the card both have print styles for saving as PDF or image.
+
 ## Offline
 
 The app installs as a PWA (`public/manifest.webmanifest`, `public/sw.js`). The service worker caches the shell and the body mesh in production. The log forms queue entries locally when the browser is offline and sync them to `/api/events` when it reconnects, which recomputes everything.
 
 ## Not yet
 
-Authentication and multi-user, smart-scale and health imports, photo comparison, capability tests, wearable vitals (SpO₂, HRV) and a coach roster are later phases.
+Authentication for hosted deployments, live OAuth device integrations (today's imports are file based), and pose presets, which need a rigged mesh.

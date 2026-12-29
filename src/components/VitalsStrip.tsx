@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export interface VitalsProps { restingHr: number | null; systolic: number | null; diastolic: number | null; sleepHours: number | null; at: string | null }
+export interface VitalsProps { restingHr: number | null; systolic: number | null; diastolic: number | null; sleepHours: number | null; spo2: number | null; hrvMs: number | null; steps: number | null; at: string | null }
 
 export function VitalsStrip({ v }: { v: VitalsProps }) {
   const cvRef = useRef<HTMLCanvasElement>(null);
@@ -50,8 +50,8 @@ export function VitalsStrip({ v }: { v: VitalsProps }) {
         <div className="vi"><span className="vl"><span ref={hbRef} className="hb">♥</span> HR</span><b ref={hrRef} className="vv">{has(v.restingHr) ? Math.round(v.restingHr!) : "—"}</b><span className="vu">{has(v.restingHr) ? "bpm · resting" : "no reading"}</span></div>
         <div className="vi"><span className="vl">BP</span><b className="vv">{has(v.systolic) && has(v.diastolic) ? `${v.systolic}/${v.diastolic}` : "—"}</b><span className="vu">mmHg</span></div>
         <div className="vi"><span className="vl">Sleep</span><b className="vv">{has(v.sleepHours) ? v.sleepHours!.toFixed(1) : "—"}</b><span className="vu">h · 14-day mean</span></div>
-        <div className="vi"><span className="vl">SpO₂</span><b className="vv">—</b><span className="vu">wearable</span></div>
-        <div className="vi"><span className="vl">HRV</span><b className="vv">—</b><span className="vu">ms · wearable</span></div>
+        <div className="vi"><span className="vl">SpO₂</span><b className="vv">{has(v.spo2) ? Math.round(v.spo2!) : "—"}</b><span className="vu">{has(v.spo2) ? "% · 14-day mean" : "not logged"}</span></div>
+        <div className="vi"><span className="vl">HRV</span><b className="vv">{has(v.hrvMs) ? Math.round(v.hrvMs!) : "—"}</b><span className="vu">{has(v.hrvMs) ? "ms · 14-day mean" : "not logged"}</span></div>
         <div className="vi"><span className="vl">Logged</span><b className="vv">{v.at ? new Date(v.at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "—"}</b><span className="vu">last check-in</span></div>
       </div>
     </div>

@@ -1,9 +1,9 @@
-import type { AttributeStat, BodyEvent, CheckInPayload, Condition, Ensemble, Estimate, Girth, MeasurementPayload, Profile, ScoredValue, WeighInPayload } from "./types";
+import type { AttributeStat, BodyEvent, CheckInPayload, Condition, Ensemble, Estimate, Girth, MeasurementPayload, Profile, ScoredValue, TestPayload, WeighInPayload } from "./types";
 import { GIRTHS } from "./types";
 import { ageYears, caseyButtMaxLeanKg, ensembleBodyFat, fatMassKg, ffmi, jacksonPollock3, jacksonPollock7, katchMcArdleBmr, leanMassKg, metabolicAge, navyBodyFat, SEE, tdee, whr, whtr } from "./composition";
 import { ewmaTrend, slopePerWeek, trendAt, type TrendPoint } from "./trend";
 import { avg, clamp, GOLDEN, grecianTargets, PAIRS, scoreToward, scoreUnder, symmetryScore } from "./proportions";
-import { bodyFatScore, bpScore, ffmiScore, makeStat, metabolicAgeScore, restingHrScore, sleepScore, taperScore, whtrScore, wmean } from "./attributes";
+import { bodyFatScore, bpScore, ffmiScore, gripScore, hrvScore, jumpScore, makeStat, metabolicAgeScore, mileScore, plankScore, pushupScore, relStrengthScore, restingHrScore, sleepScore, spo2Score, stepsScore, taperScore, whtrScore, wmean } from "./attributes";
 import { fmtDeltaLength, fmtDeltaMass, fmtLength, fmtMass, kgToLb } from "./units";
 import { bodyShapeParams, type BodyShapeParams } from "./bodyshape";
 
@@ -33,17 +33,17 @@ export interface Sheet {
   profile: Profile; now: string; age: number;
   shape: BodyShapeParams;
   snapshots: Snapshot[];
-  counts: { events: number; weighIns: number; measurements: number; checkIns: number; scans: number };
+  counts: { events: number; weighIns: number; measurements: number; checkIns: number; tests: number; scans: number };
   weight: { latestKg: number; trendKg: number; series: TrendPoint[]; change30dKg: number | null; slopeKgPerWeek: number | null; lastAt: string } | null;
   bodyFat: Ensemble | null;
   composition: { leanKg: number; fatKg: number; ffmi: number; ceilingLeanKg: number | null; ceilingUsedPct: number | null; potentialLeftKg: number | null; bmi: number } | null;
-  metabolism: { bmr: number; tdee: number; energyBalanceKcal: number | null; fatRateKgPerWeek: number | null; metabolicAge: number } | null;
-  groups: { physique: ScoredValue[]; proportion: ScoredValue[]; symmetry: ScoredValue[]; metabolism: ScoredValue[]; dataQuality: ScoredValue[] };
+  metabolism: { bmr: number; tdee: number; energyBalanceKcal: number | null; fatRateKgPerWeek: number | null; metabolicAge: number; intakeKcal: number | null; adaptiveTdee: number | null; proteinG: number | null } | null;
+  groups: { physique: ScoredValue[]; proportion: ScoredValue[]; symmetry: ScoredValue[]; metabolism: ScoredValue[]; capability: ScoredValue[]; dataQuality: ScoredValue[] };
   attributes: AttributeStat[];
   conditions: Condition[];
   regions: Record<RegionKey, RegionInfo>;
   latestGirths: Partial<Record<Girth, GirthReading>>;
-  vitals: { restingHr: number | null; systolic: number | null; diastolic: number | null; sleepHours: number | null; at: string | null };
+  vitals: { restingHr: number | null; systolic: number | null; diastolic: number | null; sleepHours: number | null; spo2: number | null; hrvMs: number | null; steps: number | null; at: string | null };
   scans: string[]; lastScanAt: string | null; nextScanDueDays: number | null;
   dataQuality: { confidence: number; completeness: number; methods: string[]; consistencyCm: number | null; daysSinceMeasure: number | null };
   milestone: { targetBodyFatPct: number; etaDays: number | null; etaDate: string | null } | null;
@@ -77,6 +77,7 @@ export function buildSheet(profile: Profile, events: BodyEvent[], nowDate: Date 
   const weighIns = sorted.filter((e): e is BodyEvent<"weigh_in"> => e.kind === "weigh_in");
   const measurements = sorted.filter((e): e is BodyEvent<"measurement"> => e.kind === "measurement");
   const checkIns = sorted.filter((e): e is BodyEvent<"check_in"> => e.kind === "check_in");
+  const tests = sorted.filter((e): e is BodyEvent<"test"> => e.kind === "test");
 
   // ---- weight trend ----
   const series = ewmaTrend(weighIns.map((e) => ({ t: Date.parse(e.occurredAt), v: (e.payload as WeighInPayload).weightKg })));
@@ -141,7 +142,12 @@ export function buildSheet(profile: Profile, events: BodyEvent[], nowDate: Date 
     const t = tdee(bmr, profile.activity);
     const slope = weight.slopeKgPerWeek;
     const energyBalanceKcal = slope != null ? (slope * 7700) / 7 : null;
-    metabolism = { bmr, tdee: t, energyBalanceKcal, fatRateKgPerWeek: slope, metabolicAge: metabolicAge(profile.sex, weight.trendKg, profile.heightCm, bmr) };
+    const recentCi = checkIns.filter((c) => now - Date.parse(c.occurredAt) < 14 * DAY).map((c) => c.payload as CheckInPayload);
+    const cals = recentCi.map((c) => c.calories).filter((v): v is number => v != null && v > 0);
+    const prot = recentCi.map((c) => c.proteinG).filter((v): v is number => v != null && v > 0);
+    const intakeKcal = cals.length >= 3 ? cals.reduce((a, b) => a + b, 0) / cals.length : null;
+    const adaptiveTdee = intakeKcal != null && energyBalanceKcal != null ? intakeKcal - energyBalanceKcal : null;
+    metabolism = { bmr, tdee: t, energyBalanceKcal, fatRateKgPerWeek: slope, metabolicAge: metabolicAge(profile.sex, weight.trendKg, profile.heightCm, bmr), intakeKcal, adaptiveTdee, proteinG: prot.length ? prot.reduce((a, b) => a + b, 0) / prot.length : null };
   }
 
   // ---- regions ----
@@ -191,11 +197,17 @@ export function buildSheet(profile: Profile, events: BodyEvent[], nowDate: Date 
   const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   const sleepMean = mean(recent.map((p) => p.sleepHours!).filter((v) => v != null && v > 0));
   const hrMean = mean(recent.map((p) => p.restingHr!).filter((v) => v != null && v > 0));
+  const spo2Mean = mean(recent.map((p) => p.spo2!).filter((v) => v != null && v > 0));
+  const hrvMean = mean(recent.map((p) => p.hrvMs!).filter((v) => v != null && v > 0));
+  const stepsMean = mean(recent.map((p) => p.steps!).filter((v) => v != null && v > 0));
+  const lastAny = [...checkIns].reverse().find((c) => { const p = c.payload as CheckInPayload; return p.restingHr || p.systolic || p.sleepHours || p.spo2 || p.hrvMs; });
+  const la = (lastAny?.payload as CheckInPayload | undefined) ?? {};
   const vitals = {
     restingHr: hrMean ?? lv.restingHr ?? null,
     systolic: lv.systolic ?? null, diastolic: lv.diastolic ?? null,
     sleepHours: sleepMean ?? lv.sleepHours ?? null,
-    at: lastVitals?.occurredAt ?? null,
+    spo2: spo2Mean ?? la.spo2 ?? null, hrvMs: hrvMean ?? la.hrvMs ?? null, steps: stepsMean ?? null,
+    at: lastAny?.occurredAt ?? lastVitals?.occurredAt ?? null,
   };
 
   // ---- scans ----
@@ -253,6 +265,36 @@ export function buildSheet(profile: Profile, events: BodyEvent[], nowDate: Date 
     sv("balance", "Energy balance", metabolism?.energyBalanceKcal ?? null, metabolism?.energyBalanceKcal != null ? `${metabolism.energyBalanceKcal > 0 ? "+" : "−"}${Math.abs(Math.round(metabolism.energyBalanceKcal))} kcal / d` : "—", null, "from the weight trend"),
     sv("rate", "Weight trend", metabolism?.fatRateKgPerWeek ?? null, metabolism?.fatRateKgPerWeek != null ? `${fmtDeltaMass(metabolism.fatRateKgPerWeek, units)} / wk` : "—", null),
     sv("metAge", "Metabolic age", metabolism?.metabolicAge ?? null, metabolism ? `${Math.round(metabolism.metabolicAge)} yr` : "—", metabolism ? metabolicAgeScore(metabolism.metabolicAge, age) : null, `age ${age}`),
+    sv("intake", "Intake · 14 d", metabolism?.intakeKcal ?? null, metabolism?.intakeKcal != null ? `${Math.round(metabolism.intakeKcal).toLocaleString()} kcal` : "—", null, "logged calories"),
+    sv("adaptive", "Adaptive TDEE", metabolism?.adaptiveTdee ?? null, metabolism?.adaptiveTdee != null ? `${Math.round(metabolism.adaptiveTdee).toLocaleString()} kcal` : "—", null, "intake minus the trend's energy balance"),
+    sv("protein", "Protein · 14 d", metabolism?.proteinG ?? null, metabolism?.proteinG != null ? `${Math.round(metabolism.proteinG)} g${composition ? ` · ${(metabolism.proteinG / composition.leanKg).toFixed(1)} g/kg lean` : ""}` : "—", null),
+  ];
+  // ---- capability tests (latest value per test) ----
+  const latestTest: Partial<Record<keyof TestPayload, { v: number; at: string }>> = {};
+  for (const te of tests) { const tp = te.payload as TestPayload; for (const k of Object.keys(tp) as Array<keyof TestPayload>) { const v = tp[k]; if (typeof v === "number" && v > 0) latestTest[k] = { v, at: te.occurredAt }; } }
+  const bw = weight?.trendKg ?? null;
+  const lifts = { squat: latestTest.squat1rmKg?.v, bench: latestTest.bench1rmKg?.v, deadlift: latestTest.deadlift1rmKg?.v };
+  let liftTotal: number | null = null;
+  { const share = { squat: 0.36, bench: 0.26, deadlift: 0.38 }; let got = 0, sh = 0; for (const k of ["squat", "bench", "deadlift"] as const) { const v = lifts[k]; if (v) { got += v; sh += share[k]; } } if (sh > 0) liftTotal = got / sh; }
+  const relRatio = liftTotal != null && bw ? liftTotal / bw : null;
+  const relS = relRatio != null ? relStrengthScore(profile.sex, relRatio) : null;
+  const pushS = latestTest.pushups ? pushupScore(profile.sex, latestTest.pushups.v) : null;
+  const plankS = latestTest.plankSec ? plankScore(latestTest.plankSec.v) : null;
+  const gripS = latestTest.gripKg ? gripScore(profile.sex, latestTest.gripKg.v) : null;
+  const jumpS = latestTest.jumpCm ? jumpScore(profile.sex, latestTest.jumpCm.v) : null;
+  const mileS = latestTest.mileSec ? mileScore(profile.sex, latestTest.mileSec.v) : null;
+  const stepS = vitals.steps ? stepsScore(vitals.steps) : null;
+  const hrvS = vitals.hrvMs ? hrvScore(vitals.hrvMs) : null;
+  const spo2S = vitals.spo2 ? spo2Score(vitals.spo2) : null;
+  const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
+  const capability: ScoredValue[] = [
+    sv("strength", "Relative strength", relRatio, relRatio != null ? `${relRatio.toFixed(2)}× bodyweight · ${fmtMass(liftTotal, units)} total` : "log a 1RM", relS, liftTotal != null && (!lifts.squat || !lifts.bench || !lifts.deadlift) ? "total estimated from the lifts you logged" : undefined),
+    sv("pushups", "Push-ups · max set", latestTest.pushups?.v ?? null, latestTest.pushups ? `${latestTest.pushups.v}` : "—", pushS),
+    sv("plank", "Plank hold", latestTest.plankSec?.v ?? null, latestTest.plankSec ? mmss(latestTest.plankSec.v) : "—", plankS),
+    sv("grip", "Grip", latestTest.gripKg?.v ?? null, latestTest.gripKg ? fmtMass(latestTest.gripKg.v, units) : "—", gripS),
+    sv("jump", "Vertical jump", latestTest.jumpCm?.v ?? null, latestTest.jumpCm ? fmtLength(latestTest.jumpCm.v, units) : "—", jumpS),
+    sv("mile", "Mile", latestTest.mileSec?.v ?? null, latestTest.mileSec ? mmss(latestTest.mileSec.v) : "—", mileS),
+    sv("steps", "Steps · 14-day mean", vitals.steps, vitals.steps ? Math.round(vitals.steps).toLocaleString() : "—", stepS),
   ];
   const dq: ScoredValue[] = [
     sv("confidence", "Confidence", confidence, confidence.toFixed(2), confidence * 100, dataQuality.methods.length ? dataQuality.methods.join(" · ") : "no body-fat method yet"),
@@ -273,11 +315,11 @@ export function buildSheet(profile: Profile, events: BodyEvent[], nowDate: Date 
   const weeks = 12; const activeWeeks = countActiveWeeks(sorted, now, weeks);
   const consistencyS = consistencyCm != null ? clamp(pw3(consistencyCm)) : null;
   const attributes: AttributeStat[] = [
-    makeStat("STR", "Strength", wmean([[ffS, 0.7], [composition?.ceilingUsedPct ?? null, 0.3]]), composition ? `Lean ${fmtMass(composition.leanKg, units)} · FFMI ${composition.ffmi.toFixed(1)}` : "needs weight and body fat"),
-    makeStat("DEX", "Dexterity", wmean([[symWhole, 0.6], [armCalf, 0.4]]), symWhole != null ? `Symmetry ${symWhole.toFixed(1)} · balance ${armCalf?.toFixed(0) ?? "—"}` : "needs paired girths"),
-    makeStat("CON", "Constitution", wmean([[bfS, 0.5], [whS, 0.3], [slS, 0.2]]), bodyFat ? `Body fat ${bodyFat.value.toFixed(1)}% · WHtR ${g("waist") ? whtr(g("waist") as number, profile.heightCm).toFixed(2) : "—"}` : "needs neck and waist"),
-    makeStat("END", "Endurance", wmean([[hrS, 1]]), vitals.restingHr ? `Resting HR ${Math.round(vitals.restingHr)} bpm` : "log a resting heart rate"),
-    makeStat("VIT", "Vitality", wmean([[slS, 0.5], [bpS, 0.5]]), vitals.sleepHours || vitals.systolic ? `Sleep ${vitals.sleepHours?.toFixed(1) ?? "—"} h · BP ${vitals.systolic ?? "—"}/${vitals.diastolic ?? "—"}` : "log sleep and blood pressure"),
+    makeStat("STR", "Strength", wmean([[ffS, relS != null ? 0.4 : 0.7], [composition?.ceilingUsedPct ?? null, 0.2], [relS, 0.4], [gripS, 0.1]]), relRatio != null ? `${relRatio.toFixed(1)}× bodyweight · FFMI ${composition?.ffmi.toFixed(1) ?? "—"}` : composition ? `Lean ${fmtMass(composition.leanKg, units)} · FFMI ${composition.ffmi.toFixed(1)} · no 1RM yet` : "needs weight and body fat"),
+    makeStat("DEX", "Dexterity", wmean([[symWhole, 0.45], [armCalf, 0.25], [jumpS, 0.3]]), symWhole != null ? `Symmetry ${symWhole.toFixed(1)}${jumpS != null ? ` · jump ${latestTest.jumpCm!.v} cm` : " · no jump test"}` : "needs paired girths"),
+    makeStat("CON", "Constitution", wmean([[bfS, 0.4], [whS, 0.25], [slS, 0.15], [plankS, 0.1], [pushS, 0.1]]), bodyFat ? `Body fat ${bodyFat.value.toFixed(1)}% · WHtR ${g("waist") ? whtr(g("waist") as number, profile.heightCm).toFixed(2) : "—"}${plankS != null ? ` · plank ${mmss(latestTest.plankSec!.v)}` : ""}` : "needs neck and waist"),
+    makeStat("END", "Endurance", wmean([[hrS, 0.4], [mileS, 0.35], [stepS, 0.25]]), vitals.restingHr || mileS != null || stepS != null ? `RHR ${vitals.restingHr ? Math.round(vitals.restingHr) : "—"}${mileS != null ? ` · mile ${mmss(latestTest.mileSec!.v)}` : ""}${stepS != null ? ` · ${Math.round(vitals.steps! / 100) / 10}k steps` : ""}` : "log a resting heart rate or a mile"),
+    makeStat("VIT", "Vitality", wmean([[slS, 0.35], [bpS, 0.3], [hrvS, 0.25], [spo2S, 0.1]]), vitals.sleepHours || vitals.systolic || vitals.hrvMs ? `Sleep ${vitals.sleepHours?.toFixed(1) ?? "—"} h · BP ${vitals.systolic ?? "—"}/${vitals.diastolic ?? "—"}${vitals.hrvMs ? ` · HRV ${Math.round(vitals.hrvMs)}` : ""}` : "log sleep and blood pressure"),
     makeStat("CHA", "Presence", wmean([[grecian, 0.6], [stw ? taperScore(stw) : null, 0.4]]), grecian != null ? `Grecian ${grecian.toFixed(0)} · taper ${stw ? taperScore(stw).toFixed(0) : "—"}` : "needs wrist and girths"),
     makeStat("WIS", "Discipline", wmean([[cadenceKept, 0.4], [clamp((activeWeeks / weeks) * 100), 0.4], [consistencyS, 0.2]]), `${activeWeeks} of ${weeks} weeks active · ${nextScanDueDays == null ? "no scan yet" : nextScanDueDays >= 0 ? "cadence kept" : "scan overdue"}`),
     makeStat("INT", "Insight", wmean([[completeness * 100, 0.6], [methodsScore * 100, 0.4]]), `Completeness ${filled} / ${GIRTHS.length} · ${estimates.length} estimator${estimates.length === 1 ? "" : "s"}`),
@@ -363,9 +405,9 @@ export function buildSheet(profile: Profile, events: BodyEvent[], nowDate: Date 
 
   return {
     profile, now: nowDate.toISOString(), age, shape: shapeNow, snapshots,
-    counts: { events: sorted.length, weighIns: weighIns.length, measurements: measurements.length, checkIns: checkIns.length, scans: scans.length },
+    counts: { events: sorted.length, weighIns: weighIns.length, measurements: measurements.length, checkIns: checkIns.length, tests: tests.length, scans: scans.length },
     weight, bodyFat, composition, metabolism,
-    groups: { physique, proportion, symmetry, metabolism: metabolismGroup, dataQuality: dq },
+    groups: { physique, proportion, symmetry, metabolism: metabolismGroup, capability, dataQuality: dq },
     attributes, conditions, regions, latestGirths, vitals, scans, lastScanAt, nextScanDueDays, dataQuality, milestone,
   };
 }

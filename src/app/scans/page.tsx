@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getProfile, listEvents } from "@/db/repo";
+import { activeProfileId } from "@/db/active";
 import { buildSheet, type RegionKey } from "@/engine/sheet";
 import { GIRTHS, type BodyEvent, type Girth, type MeasurementPayload } from "@/engine/types";
 import { fmtDeltaLength, fmtLength, fmtMass, lengthUnit } from "@/engine/units";
 import { Panel, Row, ScoreRow } from "@/components/panels";
+import { PrintButton } from "@/components/PrintButton";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +21,8 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { d
 
 export default async function ScansPage({ searchParams }: { searchParams: Promise<{ at?: string }> }) {
   const sp = await searchParams;
-  const profile = await getProfile(); if (!profile) redirect("/profile");
-  const units = profile.units; const events = await listEvents();
+  const pid = await activeProfileId(); const profile = await getProfile(pid); if (!profile) redirect("/profile");
+  const units = profile.units; const events = await listEvents(pid);
   const measurements = events.filter((e): e is BodyEvent<"measurement"> => e.kind === "measurement");
   const full = measurements.filter((m) => GIRTHS.every((g) => typeof (m.payload as MeasurementPayload).girthsCm[g] === "number"));
   const list = full.length ? full : measurements;
@@ -41,8 +43,11 @@ export default async function ScansPage({ searchParams }: { searchParams: Promis
     <div className="page">
       <h1>Scan report</h1>
       <p className="lead">Everything the scanner knew on this date, with the method behind every number. Scan {idx + 1} of {list.length}{full.length ? "" : " (partial measurements, no full scan yet)"}.</p>
-      <div className="chips" style={{ margin: "14px 0 18px" }}>
+      <div className="chips no-print" style={{ margin: "14px 0 18px", alignItems: "center" }}>
         {list.map((m) => <Link key={m.id} href={`/scans?at=${encodeURIComponent(m.occurredAt)}`} className={m.id === selected.id ? "on" : ""}>{new Date(m.occurredAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</Link>)}
+        <span style={{ flex: 1 }} />
+        <Link className="btn ghost" href={`/scans/card?at=${encodeURIComponent(selected.occurredAt)}`}>Share card</Link>
+        <PrintButton />
       </div>
       <div className="mside" style={{ border: "1px solid var(--hl)", borderRadius: "var(--radius)", overflow: "clip" }}>
         <Panel title={`Composition · ${fmtDate(selected.occurredAt)}`} right={bf ? `${bf.estimates.length} method${bf.estimates.length > 1 ? "s" : ""}` : "no estimate"}>

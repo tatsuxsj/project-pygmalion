@@ -46,14 +46,37 @@ export interface CheckInPayload {
   restingHr?: number;
   systolic?: number;
   diastolic?: number;
+  spo2?: number;
+  hrvMs?: number;
+  calories?: number;
+  proteinG?: number;
+  steps?: number;
+  session?: string;
   note?: string;
+  source?: string;
 }
 
-export type EventKind = "weigh_in" | "measurement" | "check_in";
+/** Occasional capability tests. Loads in kg, times in seconds, jump in cm. */
+export interface TestPayload {
+  pushups?: number;
+  plankSec?: number;
+  squat1rmKg?: number;
+  bench1rmKg?: number;
+  deadlift1rmKg?: number;
+  gripKg?: number;
+  jumpCm?: number;
+  mileSec?: number;
+  note?: string;
+}
+export const TEST_FIELDS = ["pushups", "plankSec", "squat1rmKg", "bench1rmKg", "deadlift1rmKg", "gripKg", "jumpCm", "mileSec"] as const;
+export type TestField = (typeof TEST_FIELDS)[number];
+
+export type EventKind = "weigh_in" | "measurement" | "check_in" | "test";
 export type PayloadOf<K extends EventKind> =
   K extends "weigh_in" ? WeighInPayload :
   K extends "measurement" ? MeasurementPayload :
-  CheckInPayload;
+  K extends "check_in" ? CheckInPayload :
+  TestPayload;
 
 export interface BodyEvent<K extends EventKind = EventKind> {
   id: number;

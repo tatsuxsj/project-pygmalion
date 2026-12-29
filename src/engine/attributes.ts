@@ -48,3 +48,17 @@ export function wmean(parts: Array<[number | null | undefined, number]>, fallbac
   for (const [v, w] of parts) if (v != null && Number.isFinite(v)) { num += v * w; den += w; }
   return den > 0 ? num / den : fallback;
 }
+
+export const hrvScore = (ms: number) => clamp(pw(ms, [[15, 20], [25, 35], [40, 55], [60, 75], [80, 90], [110, 97]]));
+export const spo2Score = (v: number) => clamp(pw(v, [[90, 10], [94, 40], [96, 70], [97, 85], [98, 92], [100, 97]]));
+export const stepsScore = (v: number) => clamp(pw(v, [[2000, 15], [5000, 35], [8000, 60], [10000, 75], [13000, 90], [16000, 97]]));
+/** Relative strength: three-lift total divided by bodyweight. */
+export function relStrengthScore(sex: Sex, ratio: number): number {
+  const r = sex === "female" ? ratio / 0.72 : ratio;
+  return clamp(pw(r, [[1.5, 10], [2.5, 25], [3.0, 35], [4.0, 55], [5.0, 80], [6.0, 95], [7.0, 99]]));
+}
+export const pushupScore = (sex: Sex, n: number) => clamp(pw(sex === "female" ? n / 0.6 : n, [[5, 10], [15, 30], [25, 50], [40, 70], [55, 85], [70, 95]]));
+export const plankScore = (sec: number) => clamp(pw(sec, [[20, 10], [45, 30], [75, 50], [120, 70], [180, 88], [240, 96]]));
+export const gripScore = (sex: Sex, kg: number) => clamp(pw(sex === "female" ? kg + 14 : kg, [[25, 10], [35, 30], [45, 55], [55, 75], [65, 90], [75, 97]]));
+export const jumpScore = (sex: Sex, cm: number) => clamp(pw(sex === "female" ? cm + 10 : cm, [[25, 10], [35, 30], [45, 50], [55, 70], [65, 88], [75, 96]]));
+export const mileScore = (sex: Sex, sec: number) => clamp(pw(sex === "female" ? sec - 60 : sec, [[330, 98], [360, 95], [420, 82], [480, 66], [540, 52], [600, 40], [720, 22], [900, 8]]));
