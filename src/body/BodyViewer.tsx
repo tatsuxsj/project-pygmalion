@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import type { RegionKey, Snapshot } from "@/engine/sheet";
 import type { BodyShapeParams } from "@/engine/bodyshape";
-import { fitGirths, parseBody, ringFit, segment, shape, sstep, type BodyData, type RingFit, type Segmentation } from "./mesh";
+import { fitGirths, parseBody, ringFit, sculpt, segment, shape, sstep, type BodyData, type RingFit, type Segmentation } from "./mesh";
 import { FILL_FRAG, GHOST_COLORS, GHOST_FILL_FRAG, GHOST_LINE_FRAG, GHOST_VERT, HALO_FRAG, HALO_VERT, LINE_FRAG, MODES, RING_FRAG, RING_VERT, VERT } from "./shaders";
 import { MUSCLES, MUSCLE_REGION, RING_DEFS, TOUR } from "./regions";
 import { useSelection } from "@/components/selection";
@@ -48,7 +48,7 @@ export function BodyViewer(props: BodyViewerProps) {
       if (disposed) return;
       const N = data.n;
       let renderer: THREE.WebGLRenderer;
-      try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: "high-performance" }); }
+      try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" }); }
       catch { fail("WebGL is required for the live 3D body."); return; }
       renderer.setClearColor(0x000000, 0); cleanups.push(() => renderer.dispose());
       const scene = new THREE.Scene();
@@ -79,14 +79,14 @@ export function BodyViewer(props: BodyViewerProps) {
       };
       const GU: Record<string, THREE.IUniform> = { uGhostC: { value: v3(isDark() ? GHOST_COLORS.dark : GHOST_COLORS.light) }, uGhostA: { value: 1 } };
       const setV = (u: THREE.IUniform, a: readonly number[]) => (u.value as THREE.Vector3).set(a[0], a[1], a[2]);
-      function applyTheme() { const d = isDark(); const c = d ? MODES.dark : MODES.light; U.uMode.value = c.mode; setV(U.uGlow, c.glow); setV(U.uCool, c.cool); setV(U.uSelC, c.sel); setV(U.uLine, c.line); setV(GU.uGhostC, d ? GHOST_COLORS.dark : GHOST_COLORS.light); }
+      function applyTheme() { const d = isDark(); const c = d ? MODES.dark : MODES.light; U.uMode.value = c.mode; halo.blending = d ? THREE.AdditiveBlending : THREE.NormalBlending; halo.needsUpdate = true; setV(U.uGlow, c.glow); setV(U.uCool, c.cool); setV(U.uSelC, c.sel); setV(U.uLine, c.line); setV(GU.uGhostC, d ? GHOST_COLORS.dark : GHOST_COLORS.light); }
       const mo = new MutationObserver(applyTheme); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
       const mq = window.matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener("change", applyTheme);
       cleanups.push(() => { mo.disconnect(); mq.removeEventListener("change", applyTheme); });
 
       const fill = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FILL_FRAG, transparent: true, depthWrite: true, side: THREE.FrontSide });
       const line = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false });
-      const halo = new THREE.ShaderMaterial({ uniforms: U, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.BackSide });
+      const halo = new THREE.ShaderMaterial({ uniforms: U, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, transparent: true, depthWrite: false, depthTest: false, blending: isDark() ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.BackSide });
       const gfill = new THREE.ShaderMaterial({ uniforms: GU, vertexShader: GHOST_VERT, fragmentShader: GHOST_FILL_FRAG, transparent: true, depthWrite: false, side: THREE.FrontSide });
       const gline = new THREE.ShaderMaterial({ uniforms: GU, vertexShader: GHOST_VERT, fragmentShader: GHOST_LINE_FRAG, transparent: true, depthWrite: false });
       const haloMesh = new THREE.Mesh(geo, halo); haloMesh.renderOrder = 0; group.add(haloMesh);
@@ -137,7 +137,7 @@ export function BodyViewer(props: BodyViewerProps) {
       // shape and articulation
       const wHead = new Float32Array(N), wArm = new Float32Array(N), wBreath = new Float32Array(N), sideX = new Float32Array(N);
       function buildShape(target: Float32Array, targetN: Float32Array, tgeo: THREE.BufferGeometry, tattr: THREE.BufferAttribute, p: BodyShapeParams) {
-        shape(data, target, p); fitGirths(target, N, p, seg); tattr.needsUpdate = true; tgeo.computeVertexNormals(); targetN.set(tgeo.attributes.normal.array as Float32Array);
+        shape(data, target, p); sculpt(target, N, seg, p.fem, p.heightScale); fitGirths(target, N, p, seg); tattr.needsUpdate = true; tgeo.computeVertexNormals(); targetN.set(tgeo.attributes.normal.array as Float32Array);
       }
       function rebuildRest(p: BodyShapeParams) {
         buildShape(rest, restN, restGeo, restAttr, p); const hs = p.heightScale;

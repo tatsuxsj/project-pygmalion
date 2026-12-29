@@ -46,7 +46,10 @@ void main(){
 
 export const HALO_FRAG = COMMON + `
 void main(){float ha=clamp(abs(vHeat),0.,1.);vec3 hc=vHeat>0.?uGlow:uCool;float sel=clamp(vSel,0.,1.)*(.7+.3*uPulse);
- float k=uMode<1.5?.30:.55;vec3 c=hc*ha*k+uSelC*sel*k*.9;float a=(ha+sel)*k;gl_FragColor=vec4(c,min(a,1.));}`;
+ vec3 c;float a;
+ if(uMode<1.5){c=mix(vec3(1.),mix(hc,uSelC,clamp(sel,0.,1.)),.6);a=ha*.28+sel*.4;}
+ else{float k=.55;c=hc*ha*k+uSelC*sel*k*.9;a=(ha+sel)*k;}
+ if(a<.01)discard;gl_FragColor=vec4(c,min(a,1.));}`;
 
 export const RING_VERT = `attribute float aT;attribute float aRing;varying float vT;varying float vRing;void main(){vT=aT;vRing=aRing;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 export const RING_FRAG = `

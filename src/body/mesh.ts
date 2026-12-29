@@ -20,12 +20,10 @@ export function parseBody(buf: ArrayBuffer): BodyData {
 export const sstep = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 /**
- * Sex, muscle and fat morphs plus height, then a built-in athletic frame: wider shoulders and chest,
- * a slight waist pinch and a deeper ribcage. Arms translate outward with the torso edge rather than
- * stretching, so limb cross-sections stay round. Sets: 0 male, 1 female, 2 male muscle, 3 female muscle,
- * 4 male fat, 5 female fat, 6 male lean, 7 female lean.
+ * Sex, muscle and fat morphs plus height. The athletic frame is added afterwards by sculpt().
+ * Sets: 0 male, 1 female, 2 male muscle, 3 female muscle, 4 male fat, 5 female fat, 6 male lean, 7 female lean.
  */
-export function shape(data: BodyData, out: Float32Array, p: BodyShapeParams, frame = true) {
+export function shape(data: BodyData, out: Float32Array, p: BodyShapeParams) {
   const b = data.base, S = data.sets, a = 1 - p.fem, f = p.fem;
   const hasFat = S.length >= 8;
   const fatPos = Math.max(0, p.fat), fatNeg = Math.max(0, -p.fat);
@@ -34,21 +32,67 @@ export function shape(data: BodyData, out: Float32Array, p: BodyShapeParams, fra
     if (hasFat) v += a * (fatPos * S[4][i] + fatNeg * S[6][i]) + f * (fatPos * S[5][i] + fatNeg * S[7][i]);
     out[i] = v;
   }
-  const hs = p.heightScale, m = 1 - 0.45 * f;
-  for (let v = 0; v < out.length; v += 3) {
-    const x = out[v], y = out[v + 1], z = out[v + 2];
-    const upper = sstep(0.22, 0.48, y) * (1 - sstep(0.58, 0.68, y));
-    const waist = sstep(0.12, 0.26, y) * (1 - sstep(0.28, 0.40, y));
-    const chestZ = sstep(0.30, 0.44, y) * (1 - sstep(0.52, 0.60, y));
-    const sx = frame ? 1.04 + 0.12 * upper * m - 0.025 * waist * m : 1;
-    const ax = Math.abs(x), edge = 0.21;
-    // scale inside the torso width, translate beyond it (arms ride outward, keep their thickness)
-    const base = frame ? 1.04 : 1;
-    const nx = ax <= edge ? ax * sx : ax * base + (sx - base) * edge;
-    out[v] = (x < 0 ? -nx : nx) * hs;
-    out[v + 1] = (y + 0.9) * hs - 0.9;
-    out[v + 2] = z * (frame ? 1.04 + 0.06 * chestZ * m - 0.02 * waist * m : 1) * hs;
+  const hs = p.heightScale;
+  for (let v = 0; v < out.length; v += 3) { out[v] *= hs; out[v + 1] = (out[v + 1] + 0.9) * hs - 0.9; out[v + 2] *= hs; }
+}
+
+type Knots = Array<[number, number]>;
+/** Smoothstep between knots: flat at each knot, no kinks between them. */
+const sm = (x: number, k: Knots) => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) { if (x <= k[i][0]) { const [x0, y0] = k[i - 1], [x1, y1] = k[i]; return y0 + sstep(x0, x1, x) * (y1 - y0); } } return k[k.length - 1][1]; };
+const scaleKnots = (k: Knots, hs: number): Knots => k.map(([y, v]) => [y * hs, v]);
+
+const isArmRegion = (r: number) => r === 7 || r === 8 || r === 9 || r === 10;
+const isLegRegion = (r: number) => r >= 15 && r <= 20;
+const HEAD = 0;
+
+/** Per-part radial fields: x and z factors as a function of height, about each part's own axis. */
+interface RadialFields { torsoX: Knots; torsoZ: Knots; arm: Knots; leg: Knots; armShift: number }
+
+/**
+ * Scale every vertex radially about its part's centre line, blending across the soft region masks so
+ * nothing steps at the armpit or groin. The head is never touched. Arms also translate outward by
+ * armShift (the torso edge displacement at the shoulder) so they ride with a wider frame.
+ */
+function applyRadial(pos: Float32Array, n: number, seg: Segmentation, F: RadialFields) {
+  const B = 45; const acc = (filter: (i: number, ax: number) => boolean) => { const sx = new Float64Array(B), sz = new Float64Array(B), c = new Uint32Array(B); for (let i = 0; i < n; i++) { const ax = Math.abs(pos[i * 3]), y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (!filter(i, ax)) continue; const b = Math.min(B - 1, Math.max(0, Math.floor((y + 0.9) / 1.8 * B))); sx[b] += ax; sz[b] += z; c[b]++; } return (y: number) => { const b = Math.min(B - 1, Math.max(0, Math.floor((y + 0.9) / 1.8 * B))); for (let d = 0; d < B; d++) { const lo = b - d, hi = b + d; if (lo >= 0 && c[lo]) return [sx[lo] / c[lo], sz[lo] / c[lo]]; if (hi < B && c[hi]) return [sx[hi] / c[hi], sz[hi] / c[hi]]; } return [0, 0]; }; };
+  const R = seg.regionOf, M = seg.masks;
+  const armC = acc((i) => isArmRegion(R[i])), legC = acc((i, ax) => isLegRegion(R[i]) && ax > 0.01), torsoC = acc((i) => !isArmRegion(R[i]) && !isLegRegion(R[i]) && R[i] !== HEAD);
+  for (let i = 0; i < n; i++) {
+    const i3 = i * 3; const x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2]; const sd = x < 0 ? -1 : 1;
+    let wA = 0, wL = 0, wT = 0, wH = 0;
+    for (let r = 0; r < M.length; r++) { const w = M[r][i]; if (!w) continue; if (r === HEAD) wH += w; else if (isArmRegion(r)) wA += w; else if (isLegRegion(r)) wL += w; else wT += w; }
+    const ws = wA + wL + wT + wH || 1; wA /= ws; wL /= ws; wT /= ws; wH /= ws;
+    if (wH > 0.999) continue;
+    const fA = wA ? sm(y, F.arm) : 1, fL = wL ? sm(y, F.leg) : 1;
+    const tX = wT ? sm(y, F.torsoX) : 1, tZ = wT ? sm(y, F.torsoZ) : 1;
+    const fx = wA * fA + wL * fL + wT * tX + wH, fz = wA * fA + wL * fL + wT * tZ + wH;
+    const ca = wA ? armC(y) : [0, 0], cl = wL ? legC(y) : [0, 0], ct = wT ? torsoC(y) : [0, 0];
+    const cx = sd * (wA * ca[0] + wL * cl[0]); const cz = wA * ca[1] + wL * cl[1] + wT * ct[1];
+    pos[i3] = cx + (x - cx) * fx + sd * F.armShift * wA; pos[i3 + 2] = cz + (z - cz) * fz;
   }
+}
+
+/**
+ * The athletic frame: an over-emphasised but anatomically ordered physique. Broad clavicles and
+ * deltoids, a deep ribcage, flaring lats, a pinched waist, full glutes, thick neck, and limbs that
+ * are thickened around their own axes (biceps, forearms, quads, calves) rather than smeared sideways.
+ * Female bodies get the same structure at a lighter amount. The head is left exactly as modelled.
+ */
+export function sculpt(pos: Float32Array, n: number, seg: Segmentation, fem: number, hs: number) {
+  const m = 1 - 0.45 * fem;
+  const k = (v: number) => 1 + v * m;
+  const F: RadialFields = {
+    // x: clavicles and deltoids flare, lats flare below the chest, waist pinches, hips stay narrow
+    torsoX: scaleKnots([[-0.14, k(0.03)], [0.02, k(0.01)], [0.12, k(-0.02)], [0.21, k(-0.08)], [0.28, k(0.00)], [0.34, k(0.10)], [0.40, k(0.16)], [0.47, k(0.21)], [0.54, k(0.18)], [0.59, k(0.09)], [0.63, k(0.07)], [0.67, 1]], hs),
+    // z: full glutes, flat lower abs, deep ribcage, thick neck
+    torsoZ: scaleKnots([[-0.14, k(0.03)], [0.02, k(0.08)], [0.12, k(0.02)], [0.21, k(-0.06)], [0.28, k(0.02)], [0.36, k(0.11)], [0.46, k(0.12)], [0.54, k(0.05)], [0.59, k(0.06)], [0.63, k(0.07)], [0.67, 1]], hs),
+    // arms about their own axis: wrist, forearm belly, elbow, biceps/triceps, deltoid insertion
+    arm: scaleKnots([[-0.14, 1], [-0.04, k(0.04)], [0.04, k(0.12)], [0.16, k(0.09)], [0.22, k(0.05)], [0.30, k(0.17)], [0.42, k(0.17)], [0.52, k(0.08)]], hs),
+    // legs about their own axis: ankle, calf belly, knee, quads and hamstrings, glute tie-in
+    leg: scaleKnots([[-0.88, 1], [-0.80, k(0.03)], [-0.70, k(0.13)], [-0.52, k(0.13)], [-0.42, k(0.03)], [-0.34, k(0.10)], [-0.14, k(0.15)], [0.00, k(0.06)]], hs),
+    armShift: 0.21 * m * 0.19 * hs,
+  };
+  applyRadial(pos, n, seg, F);
 }
 
 /** Tape-measure circumference of a slice: the convex-hull perimeter of the part's vertices near that height, in model metres. */
@@ -57,8 +101,6 @@ export function meshGirth(pos: Float32Array, n: number, ring: RingSpec, regionOf
   return hullPerimeter(slicePoints(pos, n, ring, regionOf, edges));
 }
 
-const isArmRegion = (r: number) => r === 7 || r === 8 || r === 9 || r === 10;
-const isLegRegion = (r: number) => r >= 15 && r <= 20;
 function partOfRegion(r: number): "torso" | "arm" | "leg" { return isArmRegion(r) ? "arm" : isLegRegion(r) ? "leg" : "torso"; }
 
 function passes(i: number, x: number, ring: RingSpec, regionOf?: Uint8Array): boolean {
@@ -160,12 +202,16 @@ export function meshGirths(pos: Float32Array, n: number, hs: number, seg: Segmen
   return out;
 }
 
+/** How far a tape reading pulls the sculpted frame toward itself (1 = exactly to the tape). */
+const FIT_WEIGHT = 0.5;
+
 function measureFactors(pos: Float32Array, n: number, p: BodyShapeParams, seg: Segmentation): Record<RingKey, number> {
   const mesh = meshGirths(pos, n, p.heightScale, seg);
   const factors = {} as Record<RingKey, number>;
   for (const r of FIT_RINGS) {
     const target = p.girthsM[r.k];
-    factors[r.k] = target != null && mesh[r.k] > 0.05 ? Math.min(1.16, Math.max(0.88, target / mesh[r.k])) : 1;
+    // half-way to the tape, capped: the reading steers the frame without flattening it into a cylinder
+    factors[r.k] = target != null && mesh[r.k] > 0.05 ? Math.min(1.10, Math.max(0.92, 1 + FIT_WEIGHT * (target / mesh[r.k] - 1))) : 1;
   }
   return factors;
 }
@@ -178,7 +224,6 @@ function measureFactors(pos: Float32Array, n: number, p: BodyShapeParams, seg: S
  */
 export function fitGirths(pos: Float32Array, n: number, p: BodyShapeParams, seg: Segmentation): Record<RingKey, number> {
   const hs = p.heightScale;
-  const R = seg.regionOf;
   const factors = measureFactors(pos, n, p, seg);
   if (Object.values(factors).every((f) => f === 1)) return factors;
   // unmeasured rings inherit their neighbour so the field has no spurious bumps
@@ -187,27 +232,13 @@ export function fitGirths(pos: Float32Array, n: number, p: BodyShapeParams, seg:
   F.shoulders = or(factors.shoulders, factors.chest); F.neck = or(factors.neck, F.shoulders);
   F.hips = or(factors.hips, or(factors.waist, factors.thigh)); F.waist = or(factors.waist, (F.hips + or(factors.chest, 1)) / 2);
   F.forearm = or(factors.forearm, factors.upperArm); F.calf = or(factors.calf, factors.thigh);
-  const torsoKnots: Array<[number, number]> = [[-0.14 * hs, F.hips], [0.02 * hs, F.hips], [0.24 * hs, F.waist], [0.40 * hs, F.chest], [0.50 * hs, F.shoulders], [0.64 * hs, F.neck], [0.72 * hs, 1]];
-  const armKnots: Array<[number, number]> = [[-0.14 * hs, 1], [-0.02 * hs, F.forearm], [0.16 * hs, F.forearm], [0.30 * hs, F.upperArm], [0.42 * hs, F.upperArm], [0.54 * hs, F.shoulders]];
-  const legKnots: Array<[number, number]> = [[-0.90 * hs, 1], [-0.76 * hs, F.calf], [-0.44 * hs, F.calf], [-0.30 * hs, F.thigh], [-0.08 * hs, F.thigh], [0.04 * hs, F.hips]];
-  // smoothstep between knots: flat at each ring, no kinks between them
-  const sm = (x: number, k: Array<[number, number]>) => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) { if (x <= k[i][0]) { const [x0, y0] = k[i - 1], [x1, y1] = k[i]; return y0 + sstep(x0, x1, x) * (y1 - y0); } } return k[k.length - 1][1]; };
-  // per-band centres of each part from the current shape
-  const B = 45; const acc = (filter: (i: number, ax: number) => boolean) => { const sx = new Float64Array(B), sz = new Float64Array(B), c = new Uint32Array(B); for (let i = 0; i < n; i++) { const ax = Math.abs(pos[i * 3]), y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (!filter(i, ax)) continue; const b = Math.min(B - 1, Math.max(0, Math.floor((y + 0.9) / 1.8 * B))); sx[b] += ax; sz[b] += z; c[b]++; } return (y: number) => { const b = Math.min(B - 1, Math.max(0, Math.floor((y + 0.9) / 1.8 * B))); for (let d = 0; d < B; d++) { const lo = b - d, hi = b + d; if (lo >= 0 && c[lo]) return [sx[lo] / c[lo], sz[lo] / c[lo]]; if (hi < B && c[hi]) return [sx[hi] / c[hi], sz[hi] / c[hi]]; } return [0, 0]; }; };
-  const armC = acc((i) => isArmRegion(R[i])), legC = acc((i, ax) => isLegRegion(R[i]) && ax > 0.01), torsoC = acc((i) => !isArmRegion(R[i]) && !isLegRegion(R[i]));
-  const M = seg.masks;
-  for (let i = 0; i < n; i++) {
-    const i3 = i * 3; const x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2]; const sd = x < 0 ? -1 : 1;
-    let wA = 0, wL = 0, wT = 0;
-    for (let r = 0; r < M.length; r++) { const w = M[r][i]; if (!w) continue; if (isArmRegion(r)) wA += w; else if (isLegRegion(r)) wL += w; else wT += w; }
-    const ws = wA + wL + wT || 1; wA /= ws; wL /= ws; wT /= ws;
-    const fA = wA ? sm(y, armKnots) : 1, fL = wL ? sm(y, legKnots) : 1, fT = wT ? sm(y, torsoKnots) : 1;
-    const f = wA * fA + wL * fL + wT * fT;
-    if (Math.abs(f - 1) < 1e-4) continue;
-    const ca = wA ? armC(y) : [0, 0], cl = wL ? legC(y) : [0, 0], ct = wT ? torsoC(y) : [0, 0];
-    const cx = sd * (wA * ca[0] + wL * cl[0]); const cz = wA * ca[1] + wL * cl[1] + wT * ct[1];
-    pos[i3] = cx + (x - cx) * f; pos[i3 + 2] = cz + (z - cz) * f;
-  }
+  const torso: Knots = scaleKnots([[-0.14, F.hips], [0.02, F.hips], [0.24, F.waist], [0.40, F.chest], [0.50, F.shoulders], [0.60, F.neck], [0.64, F.neck], [0.67, 1]], hs);
+  applyRadial(pos, n, seg, {
+    torsoX: torso, torsoZ: torso,
+    arm: scaleKnots([[-0.14, 1], [-0.02, F.forearm], [0.16, F.forearm], [0.30, F.upperArm], [0.42, F.upperArm], [0.54, F.shoulders]], hs),
+    leg: scaleKnots([[-0.90, 1], [-0.76, F.calf], [-0.44, F.calf], [-0.30, F.thigh], [-0.08, F.thigh], [0.04, F.hips]], hs),
+    armShift: 0,
+  });
   return factors;
 }
 
