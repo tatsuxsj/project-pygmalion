@@ -32,8 +32,14 @@ export function shape(data: BodyData, out: Float32Array, p: BodyShapeParams) {
     if (hasFat) v += a * (fatPos * S[4][i] + fatNeg * S[6][i]) + f * (fatPos * S[5][i] + fatNeg * S[7][i]);
     out[i] = v;
   }
-  const hs = p.heightScale;
-  for (let v = 0; v < out.length; v += 3) { out[v] *= hs; out[v + 1] = (out[v + 1] + 0.9) * hs - 0.9; out[v + 2] *= hs; }
+  // Normalise the morph to the 1.80 m model height (the female target is a shorter body), so every
+  // landmark height used by the sculpt, the tapes and the articulation holds for both sexes, and the
+  // profile's real height then scales from a known base.
+  let minY = Infinity, maxY = -Infinity;
+  for (let v = 1; v < out.length; v += 3) { if (out[v] < minY) minY = out[v]; if (out[v] > maxY) maxY = out[v]; }
+  const norm = 1.8 / Math.max(1e-6, maxY - minY);
+  const hs = p.heightScale * norm;
+  for (let v = 0; v < out.length; v += 3) { out[v] *= hs; out[v + 1] = (out[v + 1] - minY) * hs - 0.9; out[v + 2] *= hs; }
 }
 
 type Knots = Array<[number, number]>;
@@ -79,18 +85,20 @@ function applyRadial(pos: Float32Array, n: number, seg: Segmentation, F: RadialF
  * Female bodies get the same structure at a lighter amount. The head is left exactly as modelled.
  */
 export function sculpt(pos: Float32Array, n: number, seg: Segmentation, fem: number, hs: number) {
-  const m = 1 - 0.45 * fem;
-  const k = (v: number) => 1 + v * m;
+  // k(v, w): +v on the male body, +v*w on the female body. Shoulders and deltoids keep nearly the full
+  // build on both (an athletic woman has shoulders); the ribcage, lats, neck and limbs are lighter; the waist pinch is kept in full.
+  const k = (v: number, w = 0.55) => 1 + v * (1 - (1 - w) * fem);
+  const SH = 0.9, LAT = 0.7, RIB = 0.6, NECK = 0.6, LIMB = 0.72;
   const F: RadialFields = {
     // x: clavicles and deltoids flare, lats flare below the chest, waist pinches, hips stay narrow
-    torsoX: scaleKnots([[-0.14, k(0.03)], [0.02, k(0.01)], [0.12, k(-0.02)], [0.21, k(-0.08)], [0.28, k(0.00)], [0.34, k(0.10)], [0.40, k(0.16)], [0.47, k(0.21)], [0.54, k(0.18)], [0.59, k(0.09)], [0.63, k(0.07)], [0.67, 1]], hs),
+    torsoX: scaleKnots([[-0.14, k(0.03)], [0.02, k(0.01)], [0.12, k(-0.02, 1)], [0.21, k(-0.08, 1)], [0.28, k(0.00)], [0.34, k(0.10, LAT)], [0.40, k(0.16, SH)], [0.47, k(0.21, SH)], [0.54, k(0.18, SH)], [0.59, k(0.09, NECK)], [0.63, k(0.07, NECK)], [0.67, 1]], hs),
     // z: full glutes, flat lower abs, deep ribcage, thick neck
-    torsoZ: scaleKnots([[-0.14, k(0.03)], [0.02, k(0.08)], [0.12, k(0.02)], [0.21, k(-0.06)], [0.28, k(0.02)], [0.36, k(0.11)], [0.46, k(0.12)], [0.54, k(0.05)], [0.59, k(0.06)], [0.63, k(0.07)], [0.67, 1]], hs),
+    torsoZ: scaleKnots([[-0.14, k(0.03)], [0.02, k(0.08, 0.8)], [0.12, k(0.02)], [0.21, k(-0.06, 1)], [0.28, k(0.02)], [0.36, k(0.11, RIB)], [0.46, k(0.12, RIB)], [0.54, k(0.05, SH)], [0.59, k(0.06, NECK)], [0.63, k(0.07, NECK)], [0.67, 1]], hs),
     // arms about their own axis: wrist, forearm belly, elbow, biceps/triceps, deltoid insertion
-    arm: scaleKnots([[-0.14, 1], [-0.04, k(0.04)], [0.04, k(0.12)], [0.16, k(0.09)], [0.22, k(0.05)], [0.30, k(0.17)], [0.42, k(0.17)], [0.52, k(0.08)]], hs),
+    arm: scaleKnots([[-0.14, 1], [-0.04, k(0.04, LIMB)], [0.04, k(0.12, LIMB)], [0.16, k(0.09, LIMB)], [0.22, k(0.05, LIMB)], [0.30, k(0.17, LIMB)], [0.42, k(0.17, LIMB)], [0.52, k(0.08, SH)]], hs),
     // legs about their own axis: ankle, calf belly, knee, quads and hamstrings, glute tie-in
-    leg: scaleKnots([[-0.88, 1], [-0.80, k(0.03)], [-0.70, k(0.13)], [-0.52, k(0.13)], [-0.42, k(0.03)], [-0.34, k(0.10)], [-0.14, k(0.15)], [0.00, k(0.06)]], hs),
-    armShift: 0.21 * m * 0.19 * hs,
+    leg: scaleKnots([[-0.88, 1], [-0.80, k(0.03, LIMB)], [-0.70, k(0.13, LIMB)], [-0.52, k(0.13, LIMB)], [-0.42, k(0.03, LIMB)], [-0.34, k(0.10, LIMB)], [-0.14, k(0.15, LIMB)], [0.00, k(0.06, LIMB)]], hs),
+    armShift: 0.21 * (1 - (1 - SH) * fem) * 0.19 * hs,
   };
   applyRadial(pos, n, seg, F);
 }
