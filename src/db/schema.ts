@@ -6,8 +6,27 @@ const customBytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }
   fromDriver(value: Buffer | Uint8Array) { return Buffer.isBuffer(value) ? value : Buffer.from(value); },
 });
 
+/** Accounts. One account owns one or more profiles (a household, a coach's roster). */
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Server-side sessions. The id is the SHA-256 of the cookie token, so a database leak does not leak live cookies. */
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  userAgent: text("user_agent"),
+}, (t) => [index("sessions_user_idx").on(t.userId)]);
+
 export const profiles = pgTable("profiles", {
   id: integer("id").primaryKey(),
+  userId: integer("user_id"),
   name: text("name").notNull(),
   sex: text("sex").notNull(),
   birthDate: date("birth_date").notNull(),
@@ -81,5 +100,22 @@ CREATE TABLE IF NOT EXISTS photos (
   bytes bytea NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS photos_profile_idx ON photos (profile_id, taken_at)
+CREATE INDEX IF NOT EXISTS photos_profile_idx ON photos (profile_id, taken_at);
+CREATE TABLE IF NOT EXISTS users (
+  id serial PRIMARY KEY,
+  email text NOT NULL UNIQUE,
+  name text NOT NULL,
+  password_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  id text PRIMARY KEY,
+  user_id integer NOT NULL,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  user_agent text
+);
+CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions (user_id);
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS user_id integer;
+CREATE INDEX IF NOT EXISTS profiles_user_idx ON profiles (user_id)
 `;

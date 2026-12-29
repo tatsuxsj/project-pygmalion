@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { getProfile, listEvents, listPhotos } from "@/db/repo";
 import { activeProfileId } from "@/db/active";
+import { currentUser } from "@/auth/session";
 
 export async function GET(req: Request) {
   const url = new URL(req.url); const format = url.searchParams.get("format") ?? "json";
+  if (!(await currentUser())) return NextResponse.json({ error: "sign in required" }, { status: 401 });
   const pid = await activeProfileId(); const profile = await getProfile(pid);
   if (!profile) return NextResponse.json({ error: "no profile" }, { status: 404 });
   const events = await listEvents(pid);

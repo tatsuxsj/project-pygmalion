@@ -1,0 +1,16 @@
+# Render: web service from the Dockerfile with a persistent disk for the embedded database.
+services:
+  - type: web
+    name: pygmalion
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: PGLITE_DIR
+        value: /data/pglite
+      - key: PYG_SIGNUP
+        value: first
+    disk:
+      name: pyg-data
+      mountPath: /data
+      sizeGB: 1

@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { addPhoto } from "@/db/repo";
 import { activeProfileId } from "@/db/active";
+import { currentUser } from "@/auth/session";
 
 /** Upload one photo (already resized in the browser). */
 export async function POST(req: Request) {
+  if (!(await currentUser())) return NextResponse.json({ error: "sign in required" }, { status: 401 });
   const pid = await activeProfileId();
   const fd = await req.formData();
   const file = fd.get("photo"); const view = String(fd.get("view") ?? "front"); const taken = String(fd.get("takenAt") ?? "");

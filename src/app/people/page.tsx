@@ -1,17 +1,19 @@
 import { listProfiles, listEvents } from "@/db/repo";
 import { activeProfileId } from "@/db/active";
+import { requireUser } from "@/auth/session";
 import { createProfile, switchProfile } from "../actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function PeoplePage() {
+  const user = await requireUser();
   const active = await activeProfileId();
-  const people = await listProfiles();
+  const people = await listProfiles(user.id);
   const counts = await Promise.all(people.map(async (p) => (await listEvents(p.id)).length));
   return (
     <div className="page">
       <h1>People</h1>
-      <p className="lead">One install can hold a household or a coach's roster. Each person has their own profile, events and photos; switching changes what every page shows in this browser.</p>
+      <p className="lead">Your account can hold a household or a coach's roster. Each person has their own profile, events and photos; switching changes what every page shows in this browser. Other accounts never see these.</p>
       <div className="timeline" style={{ marginTop: 20 }}>
         {people.length === 0 && <div className="ev"><span className="k">empty</span><span className="d" /><span className="p">No profiles yet.</span><span /></div>}
         {people.map((p, i) => (

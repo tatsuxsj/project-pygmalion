@@ -6,6 +6,7 @@ import { z } from "zod";
 import { cookies } from "next/headers";
 import { addPhoto, appendEvent, appendEvents, deleteEvent, deletePhoto, getProfile, listEvents, nextProfileId, resetProfile, upsertProfile } from "@/db/repo";
 import { PROFILE_COOKIE, activeProfileId } from "@/db/active";
+import { requireUser } from "@/auth/session";
 import { seedExample } from "@/db/seed";
 import type { CheckInPayload, MeasurementPayload, WeighInPayload } from "@/engine/types";
 import { parseLengthToCm } from "@/engine/units";
@@ -50,8 +51,9 @@ export async function saveProfile(fd: FormData) {
     scanCadenceDays: num(fd.get("scanCadenceDays")) ?? 28,
     targetBodyFatPct: num(fd.get("targetBodyFatPct")),
   });
+  const user = await requireUser();
   const id = await activeProfileId();
-  await upsertProfile(id, parsed);
+  await upsertProfile(id, parsed, user.id);
   revalidatePath("/");
   redirect("/");
 }
@@ -96,9 +98,10 @@ export async function removeEvent(fd: FormData) {
 }
 
 export async function loadExampleData() {
+  const user = await requireUser();
   const pid = await activeProfileId();
   await resetProfile(pid);
-  await seedExample(pid);
+  await seedExample(pid, user.id);
   revalidatePath("/"); revalidatePath("/history");
   redirect("/");
 }
@@ -111,13 +114,15 @@ export async function clearAllData() {
 }
 
 export async function switchProfile(fd: FormData) {
+  const user = await requireUser();
   const id = num(fd.get("id"));
-  if (id != null) { const jar = await cookies(); jar.set(PROFILE_COOKIE, String(id), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" }); }
+  if (id != null && (await getProfile(id, user.id))) { const jar = await cookies(); jar.set(PROFILE_COOKIE, String(id), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" }); }
   revalidatePath("/");
   redirect("/");
 }
 
 export async function createProfile() {
+  await requireUser();
   const id = await nextProfileId();
   const jar = await cookies(); jar.set(PROFILE_COOKIE, String(id), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   redirect("/profile?new=1");

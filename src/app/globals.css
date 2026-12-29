@@ -40,12 +40,22 @@ h1,h2,h3{margin:0;font-family:var(--head);font-weight:600;letter-spacing:var(--h
 .nav a{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--lab);padding:8px 10px;border-radius:6px}
 .nav a.on{color:var(--acc);background:var(--trk)}
 .nav a:hover{color:var(--txt)}
-.tools{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--lab)}
+.tools{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--lab)}
 .seg{display:flex;border:1px solid var(--hl);border-radius:4px;overflow:hidden}
 .seg button{appearance:none;background:transparent;border:0;color:var(--lab);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;cursor:pointer;line-height:1.2}
 .seg button.on{background:var(--acc);color:var(--pb)}
 .seg button:focus-visible{outline:1px solid var(--acc);outline-offset:-1px}
 main{padding:0 0 48px}
+.acct{display:flex;align-items:center;gap:10px}
+.acct span{color:var(--txt);max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct button{appearance:none;background:none;border:1px solid var(--hl);color:var(--lab);border-radius:4px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;cursor:pointer}
+.acct button:hover{color:var(--txt);border-color:var(--acc)}
+.auth{max-width:440px;padding-top:min(12vh,96px)}
+.auth .card{padding:28px}
+.authhead{display:grid;gap:8px;margin-bottom:6px}
+.authhead i{width:10px;height:10px;border-radius:2px;background:var(--acc);display:block;box-shadow:0 0 18px var(--acc)}
+.authhead h1{font-size:20px}
+.banner.warn{color:var(--warn)}
 .page{max-width:1240px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left)) 0}
 .page h1{font-size:22px;margin-bottom:6px}
 .lead{color:var(--lab);max-width:68ch}
@@ -226,7 +236,7 @@ main{padding:0 0 48px}
 /* print: report and card */
 @media print{
   :root{--bg:#fff;--pb:#fff;--hl:#d8dde6;--txt:#111;--lab:#555;--acc:#0a7f99;--acc2:#c4452c;--trk:#eef1f5}
-  .topbar,.no-print,.nav,.tools,.banner,.x,.ev form{display:none!important}
+  .topbar,.no-print,.nav,.tools,.acct,.banner,.x,.ev form{display:none!important}
   body{background:#fff;color:#111}
   .page{max-width:none;padding:0}
   .mside{border:1px solid var(--hl)}

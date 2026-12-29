@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "./client";
-import { events, photos, profiles } from "./schema";
+import { events, photos, profiles, sessions, users } from "./schema";
 import type { BodyEvent, EventKind, PayloadOf, Profile } from "@/engine/types";
 
 function rowToProfile(r: typeof profiles.$inferSelect): Profile {
@@ -11,22 +11,40 @@ function rowToProfile(r: typeof profiles.$inferSelect): Profile {
   };
 }
 
-export async function listProfiles(): Promise<Profile[]> {
+/** Profiles owned by one account, oldest first. */
+export async function listProfiles(userId: number): Promise<Profile[]> {
   const db = await getDb();
-  const rows = await db.select().from(profiles).orderBy(asc(profiles.id));
+  const rows = await db.select().from(profiles).where(eq(profiles.userId, userId)).orderBy(asc(profiles.id));
   return rows.map(rowToProfile);
 }
 
-export async function getProfile(id: number): Promise<Profile | null> {
+/** One profile; with userId, only if that account owns it. */
+export async function getProfile(id: number, userId?: number): Promise<Profile | null> {
   const db = await getDb();
-  const rows = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
+  const where = userId == null ? eq(profiles.id, id) : and(eq(profiles.id, id), eq(profiles.userId, userId));
+  const rows = await db.select().from(profiles).where(where).limit(1);
   return rows[0] ? rowToProfile(rows[0]) : null;
 }
 
-export async function upsertProfile(id: number, p: Omit<Profile, "id">): Promise<Profile> {
+/**
+ * Create or update a profile. An existing row is only updated when it belongs to userId
+ * (or is unowned, for the seed script), so two accounts can never overwrite each other.
+ */
+export async function upsertProfile(id: number, p: Omit<Profile, "id">, userId: number | null = null): Promise<Profile> {
   const db = await getDb();
-  await db.insert(profiles).values({ id, ...p, updatedAt: new Date() }).onConflictDoUpdate({ target: profiles.id, set: { ...p, updatedAt: new Date() } });
+  const owned = userId == null ? isNull(profiles.userId) : sql`${profiles.userId} = ${userId} OR ${profiles.userId} IS NULL`;
+  const rows = await db.insert(profiles).values({ id, userId, ...p, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: profiles.id, set: { ...p, userId, updatedAt: new Date() }, setWhere: owned })
+    .returning({ id: profiles.id });
+  if (!rows.length) throw new Error("That profile belongs to another account.");
   return { id, ...p };
+}
+
+/** Give every unowned profile (seeded before accounts existed) to one account. */
+export async function claimUnownedProfiles(userId: number): Promise<number> {
+  const db = await getDb();
+  const rows = await db.update(profiles).set({ userId }).where(isNull(profiles.userId)).returning({ id: profiles.id });
+  return rows.length;
 }
 
 /** Next free profile id (profiles are few; ids are small integers). */
@@ -90,4 +108,55 @@ export async function getPhoto(profileId: number, id: number): Promise<{ mime: s
 export async function deletePhoto(profileId: number, id: number): Promise<void> {
   const db = await getDb();
   await db.delete(photos).where(and(eq(photos.id, id), eq(photos.profileId, profileId)));
+}
+
+// ---------- accounts and sessions ----------
+export interface User { id: number; email: string; name: string }
+const rowToUser = (r: { id: number; email: string; name: string }): User => ({ id: r.id, email: r.email, name: r.name });
+
+export async function countUsers(): Promise<number> {
+  const db = await getDb();
+  const [row] = await db.select({ n: sql<number>`count(*)` }).from(users);
+  return Number(row?.n ?? 0);
+}
+
+export async function findUserByEmail(email: string): Promise<(User & { passwordHash: string }) | null> {
+  const db = await getDb();
+  const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  return rows[0] ? { ...rowToUser(rows[0]), passwordHash: rows[0].passwordHash } : null;
+}
+
+export async function createUser(email: string, name: string, passwordHash: string): Promise<User> {
+  const db = await getDb();
+  const [row] = await db.insert(users).values({ email, name, passwordHash }).returning();
+  return rowToUser(row);
+}
+
+export async function createSession(id: string, userId: number, expiresAt: Date, userAgent: string | null): Promise<void> {
+  const db = await getDb();
+  await db.insert(sessions).values({ id, userId, expiresAt, userAgent });
+}
+
+/** The live session and its user, or null when the id is unknown or expired. */
+export async function getSession(id: string): Promise<{ user: User; expiresAt: Date } | null> {
+  const db = await getDb();
+  const rows = await db.select({ u: users, expiresAt: sessions.expiresAt }).from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .where(and(eq(sessions.id, id), gt(sessions.expiresAt, new Date()))).limit(1);
+  return rows[0] ? { user: rowToUser(rows[0].u), expiresAt: rows[0].expiresAt } : null;
+}
+
+export async function touchSession(id: string, expiresAt: Date): Promise<void> {
+  const db = await getDb();
+  await db.update(sessions).set({ expiresAt }).where(eq(sessions.id, id));
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete(sessions).where(eq(sessions.id, id));
+}
+
+export async function deleteUserSessions(userId: number): Promise<void> {
+  const db = await getDb();
+  await db.delete(sessions).where(eq(sessions.userId, userId));
 }

@@ -5,12 +5,12 @@ import { appendEvents, upsertProfile } from "./repo";
  * Example data: a 34-year-old male on a moderate cut for 90 days. Weigh-ins most days,
  * four full scans about a month apart, a handful of check-ins with vitals.
  */
-export async function seedExample(profileId: number, now = new Date()): Promise<{ events: number }> {
+export async function seedExample(profileId: number, userId: number | null = null, now = new Date()): Promise<{ events: number }> {
   const DAY = 86_400_000;
   await upsertProfile(profileId, {
     name: "James", sex: "male", birthDate: "1992-05-14", heightCm: 180.3, wristCm: 17.0, ankleCm: 22.6,
     activity: "moderate", trainingAgeYears: 3, phase: "cut", units: "imperial", scanCadenceDays: 28, targetBodyFatPct: 15,
-  });
+  }, userId);
   const rows: Array<{ kind: EventKind; occurredAt: Date; payload: unknown }> = [];
   let seed = 7;
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
