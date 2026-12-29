@@ -191,7 +191,7 @@ export function BodyViewer(props: BodyViewerProps) {
         const pulse = reduce ? 1 : 0.75 + 0.25 * Math.sin(t * 3.0); U.uPulse.value = pulse;
         const selected = st.selected ?? -1, hover = st.hover ?? -1;
         if (st.hasData) { const key = JSON.stringify(st.heat); if (key !== lastHeatKey) { lastHeatKey = key; paintHeat(); } if (lastTour !== -2) { lastTour = -2; st.setTour(null); } }
-        else { const phase = reduce ? 0 : (t / 2.6) % TOUR.length; const i0 = Math.floor(phase), frc = phase - i0; const r0 = TOUR[i0], r1 = TOUR[(i0 + 1) % TOUR.length]; paintTour(r0, r1, frc, pulse); const tr = frc < 0.5 ? r0 : r1; if (tr !== lastTour) { lastTour = tr; st.setTour(tr); } }
+        else { const phase = reduce ? 0 : ((((t / 2.6) % TOUR.length) + TOUR.length) % TOUR.length); /* the first rAF stamp can precede start, so keep the phase non-negative */ const i0 = Math.floor(phase), frc = phase - i0; const r0 = TOUR[i0], r1 = TOUR[(i0 + 1) % TOUR.length]; paintTour(r0, r1, frc, pulse); const tr = frc < 0.5 ? r0 : r1; if (tr !== lastTour) { lastTour = tr; st.setTour(tr); } }
         const selR = selected >= 0 ? selected : hover;
         if (selR !== lastSelected) { lastSelected = selR; paintSel(selR); U.uSelRing.value = selected >= 0 ? ringFor(selected) : -1; U.uHovRing.value = selected < 0 ? ringFor(hover) : -1; }
         if (regionLabelRef.current) { const show = selected >= 0 ? selected : hover >= 0 ? hover : lastTour >= 0 ? lastTour : -1; regionLabelRef.current.textContent = show >= 0 ? MUSCLES[show] + (selected >= 0 ? " · pinned" : "") : "hover a muscle"; }
