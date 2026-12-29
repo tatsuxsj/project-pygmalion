@@ -23,7 +23,7 @@ export function StatusScreen({ sheet }: { sheet: Sheet }) {
     <SelectionProvider>
       <div className="status">
         <div className="mcol">
-          <BodyViewer sex={p.sex} heat={heat} ringLabels={ringLabels} hasData={hasData} />
+          <BodyViewer shape={sheet.shape} snapshots={sheet.snapshots} heat={heat} ringLabels={ringLabels} hasData={hasData} units={units} />
           <VitalsStrip v={sheet.vitals} />
         </div>
         <div className="mright">

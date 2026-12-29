@@ -60,3 +60,10 @@ export const MODES = {
   light: { mode: 1, glow: [0.91, 0.33, 0.23], cool: [0.04, 0.62, 0.75], line: [0.33, 0.39, 0.50], sel: [0.03, 0.50, 0.62] },
   dark: { mode: 2, glow: [0.91, 0.64, 0.24], cool: [0.54, 0.36, 0.96], line: [0.85, 0.64, 0.30], sel: [1, 0.88, 0.55] },
 } as const;
+
+export const GHOST_VERT = `varying vec3 vN;varying vec3 vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
+export const GHOST_FILL_FRAG = `precision highp float;varying vec3 vN;varying vec3 vV;uniform vec3 uGhostC;uniform float uGhostA;
+void main(){float facing=max(dot(normalize(vN),normalize(vV)),0.);float fr=pow(1.-facing,2.);gl_FragColor=vec4(uGhostC,(0.05+0.35*fr)*uGhostA);}`;
+export const GHOST_LINE_FRAG = `precision highp float;varying vec3 vN;varying vec3 vV;uniform vec3 uGhostC;uniform float uGhostA;
+void main(){float facing=dot(normalize(vN),normalize(vV));float f=smoothstep(-.2,.5,facing);gl_FragColor=vec4(uGhostC,(0.08+0.32*f)*uGhostA);}`;
+export const GHOST_COLORS = { light: [0.12, 0.42, 0.52], dark: [0.54, 0.36, 0.96] } as const;

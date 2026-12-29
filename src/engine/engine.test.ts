@@ -117,3 +117,15 @@ describe("sheet", () => {
     expect(s.weight).toBeNull(); expect(s.bodyFat).toBeNull(); expect(s.attributes).toHaveLength(8);
   });
 });
+
+describe("body shape", () => {
+  it("maps FFMI and body fat into morph blends and girth targets", async () => {
+    const { bodyShapeParams, ellipsePerimeter, fatBlend, muscleBlend } = await import("./bodyshape");
+    expect(muscleBlend("male", 21)).toBeCloseTo(0.5, 5);
+    expect(muscleBlend("female", 18)).toBeCloseTo(0.5, 5);
+    expect(fatBlend("male", 15)).toBe(0); expect(fatBlend("male", 33)).toBe(1); expect(fatBlend("male", 5)).toBeLessThan(0);
+    const p = bodyShapeParams({ sex: "male", heightCm: 180 }, { chest: 104, upperArmL: 38, upperArmR: 39 }, 21, 15);
+    expect(p.girthsM.chest).toBeCloseTo(1.04, 5); expect(p.girthsM.upperArm).toBeCloseTo(0.385, 5); expect(p.girthsM.waist).toBeUndefined();
+    expect(ellipsePerimeter(1, 1)).toBeCloseTo(2 * Math.PI, 3);
+  });
+});

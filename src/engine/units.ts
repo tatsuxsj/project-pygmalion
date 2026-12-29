@@ -18,13 +18,13 @@ export function fmtMass(kg: number | null | undefined, units: Units, digits = 1)
 }
 export function fmtDeltaLength(cm: number | null | undefined, units: Units): string {
   if (cm == null || !Number.isFinite(cm)) return "—";
-  const v = units === "imperial" ? cmToIn(cm) : cm;
+  const v = Math.round((units === "imperial" ? cmToIn(cm) : cm) * 10) / 10;
   const sign = v > 0 ? "+" : v < 0 ? "−" : "";
   return `${sign}${Math.abs(v).toFixed(1)} ${units === "imperial" ? "in" : "cm"}`;
 }
 export function fmtDeltaMass(kg: number | null | undefined, units: Units): string {
   if (kg == null || !Number.isFinite(kg)) return "—";
-  const v = units === "imperial" ? kgToLb(kg) : kg;
+  const v = Math.round((units === "imperial" ? kgToLb(kg) : kg) * 10) / 10;
   const sign = v > 0 ? "+" : v < 0 ? "−" : "";
   return `${sign}${Math.abs(v).toFixed(1)} ${units === "imperial" ? "lb" : "kg"}`;
 }

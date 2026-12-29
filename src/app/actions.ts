@@ -5,16 +5,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { appendEvent, deleteEvent, getProfile, resetAll, upsertProfile } from "@/db/repo";
 import { seedExample } from "@/db/seed";
-import { GIRTHS, SKINFOLDS, type Girth, type MeasurementPayload, type Skinfold } from "@/engine/types";
-import { parseLengthToCm, parseMassToKg } from "@/engine/units";
+import type { CheckInPayload, MeasurementPayload, WeighInPayload } from "@/engine/types";
+import { parseLengthToCm } from "@/engine/units";
+import { formToFields, parseCheckIn, parseMeasurement, parseWeighIn } from "@/lib/parse";
 
 const num = (v: FormDataEntryValue | null) => { if (v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim() ? v.trim() : null);
-function when(fd: FormData): Date {
-  const d = str(fd.get("occurredAt"));
-  const t = d ? new Date(d) : new Date();
-  return Number.isNaN(t.getTime()) ? new Date() : t;
-}
 
 const profileSchema = z.object({
   name: z.string().min(1).max(60),
@@ -57,41 +53,23 @@ export async function saveProfile(fd: FormData) {
 
 export async function logWeighIn(fd: FormData) {
   const profile = await getProfile();
-  const units = profile?.units ?? "imperial";
-  const kg = parseMassToKg(str(fd.get("weight")), units);
-  if (kg == null || kg < 25 || kg > 350) throw new Error("Enter a weight between 55 and 770 lb (25 and 350 kg).");
-  await appendEvent("weigh_in", when(fd), { weightKg: +kg.toFixed(2), source: "manual" });
+  const e = parseWeighIn(formToFields(fd), profile?.units ?? "imperial");
+  await appendEvent(e.kind, e.occurredAt, e.payload as WeighInPayload);
   revalidatePath("/"); revalidatePath("/history");
   redirect("/?logged=weigh_in");
 }
 
 export async function logMeasurement(fd: FormData) {
   const profile = await getProfile();
-  const units = profile?.units ?? "imperial";
-  const girthsCm: Partial<Record<Girth, number>> = {};
-  for (const g of GIRTHS) { const v = parseLengthToCm(str(fd.get(g)), units); if (v != null && v > 0) girthsCm[g] = +v.toFixed(2); }
-  const skinfoldsMm: Partial<Record<Skinfold, number>> = {};
-  for (const s of SKINFOLDS) { const v = num(fd.get(`sf_${s}`)); if (v != null && v > 0) skinfoldsMm[s] = v; }
-  const bia = num(fd.get("biaBodyFatPct"));
-  if (!Object.keys(girthsCm).length && !Object.keys(skinfoldsMm).length && bia == null) throw new Error("Enter at least one measurement.");
-  const payload: MeasurementPayload = { girthsCm };
-  if (Object.keys(skinfoldsMm).length) payload.skinfoldsMm = skinfoldsMm;
-  if (bia != null) payload.biaBodyFatPct = bia;
-  const note = str(fd.get("note")); if (note) payload.note = note;
-  await appendEvent("measurement", when(fd), payload);
+  const e = parseMeasurement(formToFields(fd), profile?.units ?? "imperial");
+  await appendEvent(e.kind, e.occurredAt, e.payload as MeasurementPayload);
   revalidatePath("/"); revalidatePath("/history");
   redirect("/?logged=measurement");
 }
 
 export async function logCheckIn(fd: FormData) {
-  const payload: Record<string, unknown> = {};
-  const feel = num(fd.get("feel")); if (feel) payload.feel = feel;
-  const training = str(fd.get("training")); if (training) payload.training = training;
-  const nutrition = str(fd.get("nutrition")); if (nutrition) payload.nutrition = nutrition;
-  for (const k of ["sleepHours", "restingHr", "systolic", "diastolic"]) { const v = num(fd.get(k)); if (v != null) payload[k] = v; }
-  const note = str(fd.get("note")); if (note) payload.note = note;
-  if (!Object.keys(payload).length) throw new Error("Enter at least one field.");
-  await appendEvent("check_in", when(fd), payload);
+  const e = parseCheckIn(formToFields(fd));
+  await appendEvent(e.kind, e.occurredAt, e.payload as CheckInPayload);
   revalidatePath("/"); revalidatePath("/history");
   redirect("/?logged=check_in");
 }

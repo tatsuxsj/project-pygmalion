@@ -1,4 +1,5 @@
 import { MUSCLES } from "./regions";
+import { ellipsePerimeter, type BodyShapeParams, type RingKey } from "@/engine/bodyshape";
 
 export interface BodyData { n: number; base: Float32Array; tris: Uint16Array; edges: Uint16Array; sets: Float32Array[] }
 
@@ -16,14 +17,70 @@ export function parseBody(buf: ArrayBuffer): BodyData {
   return { n, base, tris, edges, sets };
 }
 
-const MUS_M = 1.0, MUS_F = 0.7;
 export const sstep = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
-/** Male/female blend with an athletic muscle level and a heroic width scale through the shoulders. */
-export function shape(data: BodyData, out: Float32Array, fem: number) {
-  const b = data.base, m = data.sets[0], f = data.sets[1], mm = data.sets[2], fm = data.sets[3]; const a = 1 - fem;
-  for (let i = 0; i < out.length; i++) out[i] = b[i] + a * (m[i] + MUS_M * mm[i]) + fem * (f[i] + MUS_F * fm[i]);
-  for (let v = 0; v < out.length; v += 3) { const y = out[v + 1]; const sx = 1.05 + 0.08 * sstep(0.12, 0.52, y) * (1 - fem * 0.5); out[v] *= sx; out[v + 2] *= 1.05; }
+/** Sex, muscle and fat morphs plus height. Sets: 0 male, 1 female, 2 male muscle, 3 female muscle, 4 male fat, 5 female fat, 6 male lean, 7 female lean. */
+export function shape(data: BodyData, out: Float32Array, p: BodyShapeParams, heroic = false) {
+  const b = data.base, S = data.sets, a = 1 - p.fem, f = p.fem;
+  const hasFat = S.length >= 8;
+  const fatPos = Math.max(0, p.fat), fatNeg = Math.max(0, -p.fat);
+  for (let i = 0; i < out.length; i++) {
+    let v = b[i] + a * (S[0][i] + p.muscle * S[2][i]) + f * (S[1][i] + p.muscle * S[3][i]);
+    if (hasFat) v += a * (fatPos * S[4][i] + fatNeg * S[6][i]) + f * (fatPos * S[5][i] + fatNeg * S[7][i]);
+    out[i] = v;
+  }
+  const hs = p.heightScale;
+  for (let v = 0; v < out.length; v += 3) {
+    const y = out[v + 1];
+    const sx = heroic ? 1.05 + 0.08 * sstep(0.12, 0.52, y) * (1 - f * 0.5) : 1;
+    out[v] *= sx * hs; out[v + 1] = (y + 0.9) * hs - 0.9; out[v + 2] *= (heroic ? 1.05 : 1) * hs;
+  }
+}
+
+/** Mesh circumference at a ring, in model metres. */
+export function meshGirth(pos: Float32Array, n: number, ring: { y: number; part: "torso" | "arm" | "leg" }): number {
+  const f = ringFit(pos, n, ring);
+  return ellipsePerimeter(f.rx - 0.012, f.rz - 0.012);
+}
+
+const FIT_RINGS: Array<{ k: RingKey; y: number; part: "torso" | "arm" | "leg" }> = [
+  { k: "neck", y: 0.62, part: "torso" }, { k: "shoulders", y: 0.50, part: "torso" }, { k: "chest", y: 0.43, part: "torso" }, { k: "waist", y: 0.24, part: "torso" }, { k: "hips", y: 0.02, part: "torso" },
+  { k: "upperArm", y: 0.34, part: "arm" }, { k: "forearm", y: 0.10, part: "arm" }, { k: "thigh", y: -0.20, part: "leg" }, { k: "calf", y: -0.56, part: "leg" },
+];
+
+/** Radially scale each body part so its circumference at the tape rings matches the measured girths. */
+export function fitGirths(pos: Float32Array, n: number, p: BodyShapeParams, seg: Segmentation): Record<RingKey, number> {
+  const factors = {} as Record<RingKey, number>;
+  for (const r of FIT_RINGS) {
+    const target = p.girthsM[r.k];
+    if (target == null) { factors[r.k] = 1; continue; }
+    const ring = { y: r.y * p.heightScale, part: r.part };
+    const mesh = meshGirth(pos, n, ring);
+    factors[r.k] = mesh > 0.05 ? Math.min(1.35, Math.max(0.82, target / mesh)) : 1;
+  }
+  const hs = p.heightScale;
+  // piecewise-linear factor along y per part, fading to 1 past the ends
+  const torsoKnots: Array<[number, number]> = [[-0.14 * hs, factors.thigh], [0.02 * hs, factors.hips], [0.24 * hs, factors.waist], [0.43 * hs, factors.chest], [0.50 * hs, factors.shoulders], [0.62 * hs, factors.neck], [0.70 * hs, 1]];
+  const armKnots: Array<[number, number]> = [[-0.14 * hs, 1], [-0.02 * hs, factors.forearm], [0.16 * hs, factors.forearm], [0.30 * hs, factors.upperArm], [0.50 * hs, factors.upperArm]];
+  const legKnots: Array<[number, number]> = [[-0.9 * hs, 1], [-0.80 * hs, factors.calf], [-0.50 * hs, factors.calf], [-0.36 * hs, factors.thigh], [0.02 * hs, factors.thigh]];
+  const pw = (x: number, k: Array<[number, number]>) => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) { if (x <= k[i][0]) { const [x0, y0] = k[i - 1], [x1, y1] = k[i]; return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0); } } return k[k.length - 1][1]; };
+  // axes per part from band centroids of the current shape
+  const B = 45; const acc = (filter: (ax: number, y: number, z: number) => boolean) => { const sx = new Float64Array(B), sz = new Float64Array(B), c = new Uint32Array(B); for (let i = 0; i < n; i++) { const ax = Math.abs(pos[i * 3]), y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (!filter(ax, y, z)) continue; const b = Math.min(B - 1, Math.max(0, Math.floor((y + 0.9) / 1.8 * B))); sx[b] += ax; sz[b] += z; c[b]++; } return (y: number) => { const b = Math.min(B - 1, Math.max(0, Math.floor((y + 0.9) / 1.8 * B))); for (let d = 0; d < B; d++) { const lo = b - d, hi = b + d; if (lo >= 0 && c[lo]) return [sx[lo] / c[lo], sz[lo] / c[lo]]; if (hi < B && c[hi]) return [sx[hi] / c[hi], sz[hi] / c[hi]]; } return [0, 0]; }; };
+  const R = seg.regionOf;
+  const isArm = (r: number) => r === 7 || r === 8 || r === 9 || r === 10;
+  const isLeg = (r: number) => r >= 15 && r <= 20;
+  const armC = acc((ax, y) => isArmAt(ax, y)), legC = acc((ax, y) => y < 0.08 * hs && y > -0.82 * hs && ax < 0.30 * hs && ax > 0.02), torsoC = acc((ax, y) => ax < 0.23 * hs && y > -0.14 * hs && y < 0.7 * hs);
+  function isArmAt(ax: number, y: number) { return ax > 0.23 * hs && y < 0.46 * hs && y > -0.02 * hs; }
+  for (let i = 0; i < n; i++) {
+    const i3 = i * 3; const x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2]; const r = R[i]; const sd = x < 0 ? -1 : 1;
+    let f: number, cx: number, cz: number;
+    if (isArm(r)) { f = pw(y, armKnots); const c = armC(y); cx = sd * c[0]; cz = c[1]; }
+    else if (isLeg(r)) { f = pw(y, legKnots); const c = legC(y); cx = sd * c[0]; cz = c[1]; }
+    else { f = pw(y, torsoKnots); const c = torsoC(y); cx = 0; cz = c[1]; }
+    if (f === 1) continue;
+    pos[i3] = cx + (x - cx) * f; pos[i3 + 2] = cz + (z - cz) * f;
+  }
+  return factors;
 }
 
 export interface Segmentation { regionOf: Uint8Array; masks: Float32Array[] }
@@ -31,7 +88,7 @@ export interface Segmentation { regionOf: Uint8Array; masks: Float32Array[] }
 /** Classify each vertex against the local axis of its limb or torso slice, then diffuse masks along edges for soft borders. */
 export function segment(data: BodyData): Segmentation {
   const N = data.n;
-  const male = new Float32Array(N * 3); shape(data, male, 0);
+  const male = new Float32Array(N * 3); shape(data, male, { fem: 0, muscle: 0.6, fat: 0, heightScale: 1, girthsM: {} }, true);
   function bandStats(filter: (ax: number, y: number, z: number) => boolean) {
     const B = 45, sx = new Float64Array(B), sz = new Float64Array(B), c = new Uint32Array(B);
     for (let i = 0; i < N; i++) { const ax = Math.abs(male[i * 3]), y = male[i * 3 + 1], z = male[i * 3 + 2]; if (!filter(ax, y, z)) continue; const b = Math.min(B - 1, Math.max(0, Math.floor((y + 0.9) / 1.8 * B))); sx[b] += ax; sz[b] += z; c[b]++; }

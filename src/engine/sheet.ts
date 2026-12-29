@@ -5,6 +5,7 @@ import { ewmaTrend, slopePerWeek, trendAt, type TrendPoint } from "./trend";
 import { avg, clamp, GOLDEN, grecianTargets, PAIRS, scoreToward, scoreUnder, symmetryScore } from "./proportions";
 import { bodyFatScore, bpScore, ffmiScore, makeStat, metabolicAgeScore, restingHrScore, sleepScore, taperScore, whtrScore, wmean } from "./attributes";
 import { fmtDeltaLength, fmtDeltaMass, fmtLength, fmtMass, kgToLb } from "./units";
+import { bodyShapeParams, type BodyShapeParams } from "./bodyshape";
 
 const DAY = 86_400_000;
 
@@ -21,8 +22,17 @@ export interface RegionInfo {
 
 export interface GirthReading { valueCm: number; at: string }
 
+export interface Snapshot {
+  at: string; isFull: boolean; label: string;
+  girthsCm: Partial<Record<Girth, number>>;
+  weightKg: number | null; bodyFatPct: number | null; leanKg: number | null; ffmi: number | null;
+  params: BodyShapeParams;
+}
+
 export interface Sheet {
   profile: Profile; now: string; age: number;
+  shape: BodyShapeParams;
+  snapshots: Snapshot[];
   counts: { events: number; weighIns: number; measurements: number; checkIns: number; scans: number };
   weight: { latestKg: number; trendKg: number; series: TrendPoint[]; change30dKg: number | null; slopeKgPerWeek: number | null; lastAt: string } | null;
   bodyFat: Ensemble | null;
@@ -322,8 +332,37 @@ export function buildSheet(profile: Profile, events: BodyEvent[], nowDate: Date 
     if (etaDate && etaDays! > 0) conditions.push({ key: "milestone", label: `${profile.targetBodyFatPct}% body fat projected`, detail: new Date(etaDate).toLocaleDateString(undefined, { day: "numeric", month: "short" }), tone: "accent" });
   }
 
+  // ---- body shape now and at each measurement (for ghosts) ----
+  const currentGirths: Partial<Record<Girth, number>> = {};
+  for (const k of GIRTHS) if (latestGirths[k]) currentGirths[k] = latestGirths[k]!.valueCm;
+  const shapeNow = bodyShapeParams(profile, currentGirths, composition?.ffmi ?? null, bodyFat?.value ?? null);
+  const snapshots: Snapshot[] = [];
+  const known: Partial<Record<Girth, number>> = {};
+  for (const m of measurements) {
+    const p = m.payload as MeasurementPayload;
+    for (const k of GIRTHS) { const v = p.girthsCm[k]; if (typeof v === "number" && v > 0) known[k] = v; }
+    const snapG: Partial<Record<Girth, number>> = { ...known };
+    const t = Date.parse(m.occurredAt);
+    const wKg = weight ? trendAt(weight.series, t) : null;
+    const ests: Estimate[] = [];
+    const nv = navyBodyFat(profile.sex, profile.heightCm, snapG.neck ?? 0, snapG.waist ?? 0, snapG.hips);
+    if (nv != null) ests.push({ method: "navy", value: nv, see: SEE.navy });
+    if (p.skinfoldsMm) { const j7 = jacksonPollock7(profile.sex, ageYears(profile.birthDate, new Date(t)), p.skinfoldsMm); const j3 = jacksonPollock3(profile.sex, ageYears(profile.birthDate, new Date(t)), p.skinfoldsMm); if (j7 != null) ests.push({ method: "jp7", value: j7, see: SEE.jp7 }); else if (j3 != null) ests.push({ method: "jp3", value: j3, see: SEE.jp3 }); }
+    if (typeof p.biaBodyFatPct === "number") ests.push({ method: "bia", value: p.biaBodyFatPct, see: SEE.bia });
+    const en = ensembleBodyFat(ests);
+    const leanKg = wKg != null && en ? leanMassKg(wKg, en.value) : null;
+    const f = leanKg != null ? ffmi(leanKg, profile.heightCm) : null;
+    const full = isFullScan(p);
+    snapshots.push({
+      at: m.occurredAt, isFull: full,
+      label: new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: t < now - 300 * DAY ? "2-digit" : undefined }),
+      girthsCm: snapG, weightKg: wKg, bodyFatPct: en?.value ?? null, leanKg, ffmi: f,
+      params: bodyShapeParams(profile, snapG, f, en?.value ?? null),
+    });
+  }
+
   return {
-    profile, now: nowDate.toISOString(), age,
+    profile, now: nowDate.toISOString(), age, shape: shapeNow, snapshots,
     counts: { events: sorted.length, weighIns: weighIns.length, measurements: measurements.length, checkIns: checkIns.length, scans: scans.length },
     weight, bodyFat, composition, metabolism,
     groups: { physique, proportion, symmetry, metabolism: metabolismGroup, dataQuality: dq },

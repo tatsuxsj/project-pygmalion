@@ -5,6 +5,7 @@ import { buildSheet } from "@/engine/sheet";
 import { GIRTHS, SKINFOLDS, type Girth } from "@/engine/types";
 import { cmToIn, lengthUnit, massUnit } from "@/engine/units";
 import { logCheckIn, logMeasurement, logWeighIn } from "../actions";
+import { OfflineForm } from "@/components/Pwa";
 
 export const dynamic = "force-dynamic";
 
@@ -28,17 +29,17 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
       <div className="tabs"><Tab id="weigh" label="Weigh-in" /><Tab id="measure" label="Measure" /><Tab id="checkin" label="Check-in" /></div>
 
       {tab === "weigh" && (
-        <form className="card form" action={logWeighIn}>
+        <OfflineForm kind="weigh_in" className="card form" action={logWeighIn}>
           <div className="grid2">
             <div className="field"><label htmlFor="weight">Weight ({mu})</label><input id="weight" name="weight" type="number" step="0.1" inputMode="decimal" required autoFocus placeholder={sheet.weight ? (units === "imperial" ? (sheet.weight.latestKg / 0.45359237).toFixed(1) : sheet.weight.latestKg.toFixed(1)) : ""} /><span className="hint">{sheet.weight ? `Trend ${units === "imperial" ? (sheet.weight.trendKg / 0.45359237).toFixed(1) : sheet.weight.trendKg.toFixed(1)} ${mu}. A single reading never moves the trend much.` : "Your first weigh-in starts the trend line."}</span></div>
             <div className="field"><label htmlFor="occurredAt">When</label><input id="occurredAt" name="occurredAt" type="datetime-local" defaultValue={nowLocal()} /></div>
           </div>
           <div className="actions"><button className="btn" type="submit">Save weigh-in</button></div>
-        </form>
+        </OfflineForm>
       )}
 
       {tab === "measure" && (
-        <form className="card form" action={logMeasurement}>
+        <OfflineForm kind="measurement" className="card form" action={logMeasurement}>
           <div className="fieldset"><h3>Girths ({lu}) · fill any subset · all 13 make a full scan</h3>
             <div className="grid4">
               {GIRTHS.map((g) => (
@@ -60,11 +61,11 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
             <div className="field"><label htmlFor="note">Note</label><input id="note" name="note" type="text" maxLength={200} placeholder="morning, fasted, same tape" /></div>
           </div>
           <div className="actions"><button className="btn" type="submit">Save measurements</button><span className="hint">Placeholders show your latest values.</span></div>
-        </form>
+        </OfflineForm>
       )}
 
       {tab === "checkin" && (
-        <form className="card form" action={logCheckIn}>
+        <OfflineForm kind="check_in" className="card form" action={logCheckIn}>
           <div className="grid3">
             <div className="field"><label htmlFor="feel">How you feel (1 to 5)</label><select id="feel" name="feel" defaultValue=""><option value="">—</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></div>
             <div className="field"><label htmlFor="training">Training lately</label><select id="training" name="training" defaultValue=""><option value="">—</option><option value="rest">Rest</option><option value="light">Light</option><option value="solid">Solid</option><option value="hard">Hard</option><option value="pb">Personal best</option></select></div>
@@ -83,7 +84,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
             <div className="field"><label htmlFor="note2">Note</label><input id="note2" name="note" type="text" maxLength={300} /></div>
           </div>
           <div className="actions"><button className="btn" type="submit">Save check-in</button></div>
-        </form>
+        </OfflineForm>
       )}
     </div>
   );
