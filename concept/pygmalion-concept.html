@@ -1,0 +1,1158 @@
+<title>Pygmalion Concept</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Sora:wght@400;500;600&display=swap">
+<style>
+/* Layout: long-scroll concept brief. Reading column for the overview; full-width engineered "screens" for the three directions, each with a live WebGL body. Dark-first with a true light theme. */
+:root{
+  --bg:#0A0D16; --surface:#111626; --surface-2:#161D33; --fg:#E9EDF8; --muted:#8E97B3; --line:#242C47;
+  --accent:#4D8DFF; --accent-ink:#071027; --good:#3DD68C; --warn:#FFB454; --bad:#FF5C7A;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Barlow","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#F2F4FA; --surface:#FFFFFF; --surface-2:#EAEEF8; --fg:#121829; --muted:#5A6482; --line:#D6DCEC;
+    --accent:#2B66F6; --accent-ink:#FFFFFF; --good:#19955C; --warn:#B86A00; --bad:#D6304F; color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#F2F4FA; --surface:#FFFFFF; --surface-2:#EAEEF8; --fg:#121829; --muted:#5A6482; --line:#D6DCEC;
+  --accent:#2B66F6; --accent-ink:#FFFFFF; --good:#19955C; --warn:#B86A00; --bad:#D6304F; color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55;margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 80px}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05;letter-spacing:.01em}
+h1{font-size:clamp(52px,9vw,112px);font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+h2{font-size:clamp(30px,4.2vw,44px);font-weight:600;text-transform:uppercase}
+h3{font-size:24px;font-weight:600}
+h4{font-size:18px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+p{margin:0}
+a{color:var(--accent)}
+.wrap{max-width:1140px;margin:0 auto}
+.col{max-width:720px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.muted{color:var(--muted)}
+.lead{font-size:20px;line-height:1.5;color:var(--fg)}
+section{padding-block:56px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.stack{display:grid;gap:18px}
+.stack-lg{display:grid;gap:36px}
+
+/* hero */
+.hero{padding-block:64px 48px;display:grid;gap:28px}
+.hero-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted);background:var(--surface)}
+.chip b{color:var(--fg);font-weight:600}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:stretch}
+.hero-side{display:grid;align-content:start;border:1px solid var(--line);border-radius:12px;overflow:clip;background:var(--surface)}
+.hero-fig{position:relative;background:radial-gradient(260px 420px at 50% 50%,var(--surface-2),var(--bg));min-height:560px;overflow:hidden}
+.hero-fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.hud{position:absolute;left:12px;right:12px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;pointer-events:none}
+.hud.top{top:12px}.hud.bot{bottom:12px}
+.hud span{white-space:nowrap}.hud{gap:12px;align-items:center}
+.hud .sexsw{display:flex;border:1px solid var(--hl,var(--line));border-radius:4px;overflow:hidden;pointer-events:auto}
+.hud .sexsw button{appearance:none;background:transparent;border:0;color:var(--lab,var(--muted));font:inherit;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;cursor:pointer;line-height:1.2}
+.hud .sexsw button.on{background:var(--acc,var(--accent));color:var(--pb,var(--bg))}
+.hud .sexsw button:focus-visible{outline:1px solid var(--acc,var(--accent));outline-offset:-1px}
+.hud b{color:var(--accent);font-weight:500}
+
+/* pillars */
+.pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pillar{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:10px;min-width:0}
+.pillar h3{font-size:26px}
+.pillar .eyebrow{color:var(--muted)}
+
+/* definition rows */
+.rows{display:grid;gap:0;border-top:1px solid var(--line);margin:0}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;padding:16px 0;border-bottom:1px solid var(--line)}
+.row dt{font-family:var(--display);font-size:20px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.row dd{margin:0;color:var(--muted)}
+.row dd b{color:var(--fg);font-weight:600}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500;background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.k{font-weight:600;white-space:nowrap}
+td.f{font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.note{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:16px 18px;color:var(--muted)}
+.note b{color:var(--fg)}
+
+.arch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.arch div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.arch h4{font-size:15px;margin-bottom:6px;color:var(--accent)}
+.arch p{font-size:14px;color:var(--muted)}
+.arch code{font-family:var(--mono);font-size:12.5px;color:var(--fg)}
+
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.phase{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;display:grid;gap:8px;align-content:start}
+.phase .eyebrow{color:var(--muted)}
+.phase ul{margin:0;padding-left:18px;color:var(--muted);font-size:14.5px}
+
+/* directions */
+.dir{display:grid;gap:26px}
+.dir-head{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.dir-head .letter{font-family:var(--display);font-size:64px;line-height:1;font-weight:700;color:var(--accent)}
+.dir-meta{display:grid;gap:14px}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:22px}
+.sw{width:40px;height:40px;border-radius:6px;border:1px solid rgba(128,128,128,.25);position:relative}
+.sw span{position:absolute;left:0;right:0;bottom:-20px;font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap}
+.type-sample{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:4px}
+.type-sample .d{font-size:24px;line-height:1.1}
+.type-sample .b{font-size:14px;color:var(--muted)}
+.pros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pros div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;color:var(--muted);min-width:0}
+.pros h4{font-size:13px;letter-spacing:.1em;margin-bottom:8px}
+.pros .g h4{color:var(--good)}.pros .w h4{color:var(--warn)}.pros .n h4{color:var(--accent)}
+
+/* ===== engineered mock screens. Each commits to its own single-theme world; literal colors are intentional. ===== */
+.mock{--hl:#000;border:1px solid var(--hl);border-radius:12px;overflow:clip;position:relative;isolation:isolate;font-size:13px;line-height:1.4}
+.mock *{min-width:0}
+.mtop{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;border-bottom:1px solid var(--hl)}
+.mtop .brand{display:flex;align-items:center;gap:10px}
+.mtop .brand i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.mgrid{display:grid;grid-template-columns:420px minmax(0,1fr);background:var(--pb);gap:0}
+.mgrid>*{background:var(--pb)}
+.mcol{position:sticky;top:0;align-self:start;border-right:1px solid var(--hl);background:var(--pb)}
+.mbody{position:relative;height:540px;overflow:hidden}
+.mright{display:grid;align-content:start;min-width:0}
+.mright>.rcard{position:sticky;top:0;z-index:6;border-bottom:1px solid var(--hl);background:var(--pb)}
+.mbody canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.mbody .hud{color:var(--lab)}
+.mbody .hud b{color:var(--acc)}
+.mbody .tick{position:absolute;width:10px;height:10px;border:1px solid var(--acc);opacity:.7;pointer-events:none}
+.mbody .tick.tl{top:8px;left:8px;border-right:0;border-bottom:0}.mbody .tick.tr{top:8px;right:8px;border-left:0;border-bottom:0}
+.mbody .tick.bl{bottom:8px;left:8px;border-right:0;border-top:0}.mbody .tick.br{bottom:8px;right:8px;border-left:0;border-top:0}
+.mside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--hl);align-content:stretch}
+.mside>*{background:var(--pb)}
+.panel{padding:14px 16px 16px;display:grid;gap:6px;align-content:start}
+.panel.wide{grid-column:1/-1}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--lab);padding-bottom:8px;border-bottom:1px solid var(--hl);margin-bottom:4px}
+.ph b{color:var(--acc);font-weight:500}
+.r{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:30px}
+.r .v{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--txt)}
+.r .v.acc{color:var(--acc)}
+.r .v.dim{color:var(--lab)}
+.r.done{color:var(--lab)}
+.r .chk{width:14px;height:14px;border:1px solid var(--acc);border-radius:3px;display:inline-grid;place-items:center;font-size:9px;color:var(--acc);margin-right:10px;flex:none}
+.r .chk.off{border-color:var(--lab);color:transparent}
+.r .lbl{display:flex;align-items:center}
+.bar{height:4px;border-radius:2px;background:var(--trk);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--acc)}
+.big{font-size:40px;line-height:1;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--txt)}
+.big small{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--lab);letter-spacing:0;margin-left:6px}
+.attr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.attr div{display:grid;gap:6px}
+.attr b{font-family:var(--mono);font-size:20px;font-weight:500;color:var(--txt);font-variant-numeric:tabular-nums}
+.attr span{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--lab)}
+.dl{display:grid;grid-template-columns:96px minmax(0,1fr) 60px;gap:12px;align-items:center;min-height:28px}
+.dl .db{height:4px;background:var(--trk);position:relative;border-radius:2px}
+.dl .db::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--lab);opacity:.5}
+.dl .db i{position:absolute;top:0;bottom:0}
+.dl .db i.neg{right:50%;background:var(--acc)}
+.dl .db i.pos{left:50%;background:var(--acc2)}
+.dl .v{font-family:var(--mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums;color:var(--txt)}
+.spark{width:100%;height:60px;display:block}
+.spark .l{fill:none;stroke:var(--acc);stroke-width:1.5}
+.spark .a{fill:var(--acc);opacity:.12}
+.spark .g{stroke:var(--hl);stroke-width:1}
+.toast{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--hl);font-size:13px;background:var(--pb)}
+.toast b{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:500;flex:none}
+.ar{display:grid;grid-template-columns:minmax(96px,1fr) auto 32px;gap:3px 10px;align-items:baseline;padding:5px 0}
+.ar .an{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar .av{font-family:var(--mono);font-size:11.5px;color:var(--lab);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ar .as{font-family:var(--mono);font-size:12px;color:var(--acc);text-align:right;font-variant-numeric:tabular-nums}
+.ar .bar{grid-column:1/-1;height:3px}
+.ar.locked .as{color:var(--lab)}
+.ar.locked .bar{opacity:.5}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:10px;flex:none;display:inline-block}
+.dot.cool{background:var(--acc2)}
+.dot.warn{background:#E8A33D}
+.dot.dim{background:var(--lab)}
+.vitals{border-top:1px solid var(--hl,var(--line));padding:10px 14px 12px;display:grid;gap:8px;background:var(--pb,var(--surface))}
+.vcv{width:100%;height:64px;display:block}
+.vrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.vi{display:grid;gap:1px;min-width:0}
+.vl{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--lab,var(--muted));white-space:nowrap}
+.vl .hb{display:inline-block;color:var(--acc,var(--accent));transition:transform .12s ease-out}
+.vl .hb.on{transform:scale(1.5)}
+.vv{font-family:var(--mono);font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--txt,var(--fg))}
+.vu{font-family:var(--mono);font-size:9px;color:var(--lab,var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--hl);border:1px solid var(--hl)}
+.stat2{background:var(--pb);padding:12px 10px 10px;display:grid;gap:2px;text-align:center;justify-items:center}
+.stat2 .ab{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--lab)}
+.stat2 .sc{font-size:32px;line-height:1;font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums}
+.stat2 .md{font-family:var(--mono);font-size:12px;color:var(--acc)}
+.stat2 .nm{font-size:12px;color:var(--txt);margin-top:2px}
+.stat2 .src{font-size:10.5px;line-height:1.3;color:var(--lab)}
+.sigils{display:flex;gap:10px;padding-top:4px}
+.sigil{width:40px;height:40px;border-radius:50%;border:1px solid var(--acc);display:grid;place-items:center;font-size:12px;color:var(--acc);font-variant-numeric:tabular-nums}
+.sigil.locked{border-color:var(--hl);color:var(--lab)}
+
+/* B · Bioscan */
+.dirB{--hl:#E2E7F0;--pb:#FFFFFF;--txt:#1B2230;--lab:#6B7690;--acc:#0A9FBF;--acc2:#E8553A;--trk:#EDF1F6;
+  background:#F6F8FB;color:var(--txt);font-family:"Manrope",var(--body)}
+.dirB .mbody{background:radial-gradient(320px 520px at 50% 48%,#FFFFFF,#EEF2F8 75%),linear-gradient(#E6EBF3 1px,transparent 1px),linear-gradient(90deg,#E6EBF3 1px,transparent 1px);background-size:auto,24px 24px,24px 24px}
+.dirB .leg{position:absolute;left:12px;bottom:34px;font-family:var(--mono);font-size:10px;color:var(--lab);display:flex;align-items:center;gap:8px;pointer-events:none}
+.dirB .leg i{width:56px;height:4px;border-radius:2px;background:linear-gradient(90deg,#0A9FBF,#F6F8FB 50%,#E8553A)}
+.dirB .pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;background:#E6F6F9;color:#07708A}
+
+/* C · Monarch */
+.dirC{--hl:rgba(232,163,61,.22);--pb:#120E19;--txt:#EDE4D3;--lab:#8E8399;--acc:#D9A24A;--acc2:#8A5CF6;--trk:rgba(232,163,61,.12);
+  background:#0C0912;color:var(--txt);font-family:"Sora",var(--body)}
+.dirC .mbody{background:radial-gradient(300px 480px at 50% 50%,#1C1526,#0C0912 80%)}
+
+.dirC .mtop,.dirC .ph{font-family:"Chakra Petch",var(--body);letter-spacing:.14em}
+.dirC .ghost{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--acc2)}
+
+/* measurement callouts and region card */
+.mlabels{position:absolute;inset:0;z-index:3;pointer-events:none;color:var(--lab,var(--muted))}
+.mlabels svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:.7}
+.mlabel{position:absolute;transform:translateY(-50%);font-family:var(--mono);font-size:11px;letter-spacing:.06em;white-space:nowrap;background:var(--pb,var(--surface));border:1px solid var(--hl,var(--line));padding:2px 6px;border-radius:3px;color:var(--lab,var(--muted));transition:opacity .2s}
+.mlabel b{color:var(--txt,var(--fg));font-weight:500;font-variant-numeric:tabular-nums}
+.mlabel.on{color:var(--acc,var(--accent));border-color:var(--acc,var(--accent))}
+.mlabel.on b{color:var(--acc,var(--accent))}
+.rcard{display:grid;gap:8px;font-size:13px;color:var(--txt,var(--fg));min-width:0}
+.hero .rcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;max-width:560px}
+.rcard .rc-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc,var(--accent));padding-bottom:8px;border-bottom:1px solid var(--hl,var(--line))}
+.rcard .rc-h em{font-style:normal;color:var(--lab,var(--muted));letter-spacing:.1em;margin-left:6px}
+.rcard .rc-h b{font-size:16px;letter-spacing:0;text-transform:none;color:var(--txt,var(--fg));font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rcard .rc-row{display:flex;justify-content:space-between;gap:10px;color:var(--lab,var(--muted))}
+.rcard .rc-row b{font-family:var(--mono);font-size:12px;color:var(--txt,var(--fg));font-weight:500;font-variant-numeric:tabular-nums}
+.rcard .bar{height:3px;background:var(--trk,var(--surface-2))}
+.rcard .bar i{display:block;height:100%;background:var(--acc,var(--accent))}
+.rcard .rc-s{width:100%;height:32px;display:block;color:var(--acc,var(--accent))}
+.rcard .rc-note{font-size:12.5px;line-height:1.45;color:var(--lab,var(--muted));min-height:3.6em}
+.panel.rcard .rc-h{padding-bottom:8px}
+.mbody canvas,.hero-fig canvas{z-index:1}
+.mbody .hud,.hero-fig .hud{z-index:5}
+
+/* compare */
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pick div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.pick .eyebrow{display:block;margin-bottom:6px}
+.pick h3{margin-bottom:8px}
+.pick p{color:var(--muted);font-size:14.5px}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-family:var(--mono);font-size:12px;color:var(--lab,var(--muted))}
+
+@media (max-width: 980px){
+  .mgrid{grid-template-columns:340px minmax(0,1fr)}
+}
+@media (max-width: 900px){
+  .pillars,.arch,.phases,.pros,.pick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dir-head{grid-template-columns:1fr}
+  .hero-grid{grid-template-columns:1fr}
+  .hero-fig{min-height:560px}
+}
+@media (max-width: 720px){
+  .mgrid{grid-template-columns:1fr}
+  .mcol{position:relative;border-right:0;border-bottom:1px solid var(--hl)}
+  .mbody{height:560px}
+  .mright>.rcard{position:static}
+}
+@media (max-width: 640px){
+  .pillars,.arch,.phases,.pros,.pick,.two{grid-template-columns:1fr}
+  .mside{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr;gap:6px}
+  .attr,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vrow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  h1{font-size:clamp(44px,14vw,72px)}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important}
+}
+</style>
+
+<main class="wrap">
+
+<section class="hero">
+  <div class="hero-grid">
+    <div class="stack-lg">
+      <div class="stack">
+        <span class="eyebrow">Concept brief · working title taken from the project folder</span>
+        <h1>Pygmalion</h1>
+        <p class="lead col">A body scanner for your own stats. You feed it your weight and measurements whenever you choose to update; it gives you a lab-grade read on your composition, a 3D body that glows where you are changing, and a granular attribute sheet of your physique, proportions, metabolism and vitals, the way a status screen reads out a character.</p>
+      </div>
+      <div class="hero-row">
+        <span class="chip"><b>Scan</b> body composition engine</span>
+        <span class="chip"><b>Attributes</b> granular derived stats</span>
+        <span class="chip"><b>Journey</b> history of every input</span>
+      </div>
+      <p class="muted col" style="font-size:14px">Every body on this page is a real human mesh rendered live in 3D. Drag to rotate, switch male and female, hover a muscle group to light it up, and click it to pin its card. The body beside this follows your theme: Bioscan in light, Obsidian in dark.</p>
+      <div class="rcard" id="card-hero" aria-live="polite"></div>
+    </div>
+    <div class="hero-side">
+    <div class="hero-fig">
+      <canvas class="body3d" data-mode="T" data-card="#card-hero" aria-label="Live 3D body render"></canvas>
+      <div class="hud top"><span>Scan body · live</span><div class="sexsw" role="group" aria-label="Body sex"><button type="button" data-sex="0">Male</button><button type="button" data-sex="1">Female</button></div></div>
+      <div class="hud bot"><span>Region <b data-region>Chest</b></span><span>drag to rotate</span></div>
+    </div>
+    <div class="vitals" data-vitals>
+              <canvas class="vcv" aria-label="Live vitals trace"></canvas>
+              <div class="vrow">
+                <div class="vi"><span class="vl"><span class="hb">♥</span> HR</span><b class="vv" data-hr>56</b><span class="vu">bpm · resting</span></div>
+                <div class="vi"><span class="vl">BP</span><b class="vv">118/76</b><span class="vu">mmHg</span></div>
+                <div class="vi"><span class="vl">SpO₂</span><b class="vv">98</b><span class="vu">%</span></div>
+                <div class="vi"><span class="vl">HRV</span><b class="vv">72</b><span class="vu">ms rMSSD</span></div>
+                <div class="vi"><span class="vl">Resp</span><b class="vv">14</b><span class="vu">/min</span></div>
+                <div class="vi"><span class="vl">Temp</span><b class="vv">98.2</b><span class="vu">°F</span></div>
+              </div>
+            </div>
+    </div>
+  </div>
+</section>
+
+<section id="overview">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">01 · Overview</span>
+      <h2>What the app is</h2>
+      <p class="lead">Pygmalion is not a workout logger or a calorie counter. It is a body scanner and status screen. You stand in front of it, figuratively, whenever you want to: weigh in most days if that is your habit, measure when you decide to, run a full scan on a cadence you set. Every save recomputes everything at once, and what you get back is a readout of yourself: composition, proportions, metabolism, vitals and per-muscle detail, each attribute scored, trended and explained.</p>
+      <p class="muted">The name is the sculptor who carved his ideal form and watched it come alive. You are both the sculptor and the statue, and the scanner shows the statue changing. There is no game layer: no points, ranks or quests. The motivation is the readout itself, the way a status screen makes you want to see the next number move.</p>
+    </div>
+    <div class="pillars">
+      <div class="pillar"><span class="eyebrow">Pillar 1</span><h3>The Scan</h3><p class="muted">A body composition engine that behaves like a high-end scanner. It takes what a tape measure, a scale, and a few questions can give, runs several validated estimators, and reports body fat, lean mass, fat-free mass index, metabolic rate, proportions and your genetic muscular ceiling, each with a confidence band.</p></div>
+      <div class="pillar"><span class="eyebrow">Pillar 2</span><h3>The Attributes</h3><p class="muted">A granular sheet of derived attributes grouped like a character screen: Physique, Proportion, Symmetry, Metabolism, Vitals, Data quality and Conditions, topped by a D&amp;D-style attribute block, STR to INT, each score a weighted blend of the real measurements beneath it. Every attribute shows its raw value, a score against a reference, its trend and the formula behind it.</p></div>
+      <div class="pillar"><span class="eyebrow">Pillar 3</span><h3>The Journey</h3><p class="muted">An append-only history. Every weigh-in, measurement, scan, note and photo is an event on a timeline you can scrub. Weight and measurements chart separately or overlaid. Past scans render as ghost bodies beside the current one, so the difference is something you can see rather than read.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="logging">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">02 · What you actually log</span>
+      <h2>Update when you decide to</h2>
+      <p class="muted">Nothing is owed on a schedule. Each of these is an event you log when you want to, and the moment you save, the scan, trends and every attribute recompute from it. Optional inputs unlock more attributes, but the baseline never becomes a chore.</p>
+    </div>
+    <dl class="rows">
+      <div class="row"><dt>Weigh-in</dt><dd>Weight, any time of day, as often or as rarely as you like. Entered by hand or synced from a smart scale (Apple Health, Google Health Connect, Withings, Garmin). Every reading is kept, and the trend line is a time-aware exponentially weighted average, so a gap of a week or a cluster of three readings in one morning are both handled correctly.</dd></div>
+      <div class="row"><dt>Check-in</dt><dd>Optional, attached to any update or on its own: <b>how you feel</b> (1 to 5), <b>training lately</b> (rest, light, solid, hard, personal best), <b>nutrition</b> (on plan, mostly, off), <b>sleep</b>, a note, a photo. Four taps. It gives the history colour and feeds Vitality and Constitution, but nothing happens if you skip it.</dd></div>
+      <div class="row"><dt>Measure</dt><dd>Neck, shoulders, chest, waist at navel, hips, both upper arms, both forearms, both thighs, both calves, whenever you decide to. Guided with on-body hints so you measure the same spot every time. Any subset counts and updates only the regions it touches; the full set unlocks a full scan.</dd></div>
+      <div class="row"><dt>Full scan</dt><dd>Everything above plus optional skinfolds (3 or 7 site), resting heart rate, blood pressure, and a front, side and back photo in the same lighting. You choose the cadence, for example every four weeks, and the status screen shows "scan due" when it arrives. Each full scan produces the scanner report and a 3D body snapshot you can later overlay as a ghost.</dd></div>
+      <div class="row"><dt>Optional detail</dt><dd>Simple food logging (meals, protein target hit or not, calories if you want), training sessions as a single line, step count, water. Each one sharpens an attribute: calories make the energy balance exact, steps feed Endurance, sessions feed recovery and Constitution. Never required.</dd></div>
+      <div class="row"><dt>Profile intake</dt><dd>Age, sex, height, wrist and ankle circumference, frame, activity level, training age, goal phase (cut, maintain, lean bulk, recomp), known conditions that affect estimates. Asked once in the first scan, editable any time.</dd></div>
+      <div class="row"><dt>Capability tests</dt><dd>Optional and occasional: resting heart rate, a timed mile or step count, max push-ups, a plank hold, one-rep maxes for squat, bench and deadlift, grip, vertical jump. Each sharpens an attribute, Strength or Endurance, scored relative to your bodyweight and age bracket.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="scan">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">03 · The Scan engine</span>
+      <h2>As close to the machine as a tape measure allows</h2>
+      <p class="muted">No consumer app can replicate DEXA. What it can do is run every validated field method, show the spread between them, import a smart scale's bioimpedance reading when you have one, and be honest about the error bar. The engine also keeps the estimates stable over time by feeding them the smoothed trends rather than raw single readings.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Output</th><th>Method</th><th>Inputs</th><th>Why it matters</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Body fat %</td><td class="f">US Navy circumference method · Jackson-Pollock 3 or 7 site · BIA import · ensemble with ± band</td><td>Neck, waist, hips, height; skinfolds; scale BIA</td><td>The headline number. Shown as an ensemble with the individual estimators visible, so a 2 to 4 point spread is understood, not hidden.</td></tr>
+          <tr><td class="k">Fat mass / lean mass</td><td class="f">Weight × BF% split, trended</td><td>Trend weight, BF%</td><td>Separates "losing weight" from "losing fat". The recomposition view charts these two lines together.</td></tr>
+          <tr><td class="k">FFMI</td><td class="f">Fat-free mass ÷ height², normalized to 1.80 m</td><td>Lean mass, height</td><td>The bodybuilder's BMI. Benchmarks for untrained, trained, advanced, and the natural ceiling zone around 25.</td></tr>
+          <tr><td class="k">Muscular potential</td><td class="f">Casey Butt model · Martin Berkhan height model</td><td>Height, wrist, ankle, target BF%</td><td>Your estimated maximum lean mass. Progress bars toward a real ceiling, which is far more motivating than an arbitrary goal.</td></tr>
+          <tr><td class="k">Proportions</td><td class="f">McCallum "Grecian ideal" ratios from wrist · shoulder-to-waist ratio · symmetry left vs right</td><td>Wrist, all circumferences</td><td>Physique focus. Shows which body parts are ahead or behind the classic proportions and which side lags.</td></tr>
+          <tr><td class="k">BMR and TDEE</td><td class="f">Katch-McArdle (lean-mass based) · Mifflin-St Jeor cross-check · adaptive from weight trend vs intake when logged</td><td>Lean mass, activity, optional calories</td><td>Energy budget for the current phase. If calories are logged, the model self-corrects like an adaptive coach would.</td></tr>
+          <tr><td class="k">Health markers</td><td class="f">Waist-to-height · waist-to-hip · BMI in context · resting HR trend · BP category</td><td>Waist, hips, height, HR, BP</td><td>Risk framing from the clinical side. Shown with the standard thresholds, never with alarm.</td></tr>
+          <tr><td class="k">Projections</td><td class="f">Fat loss at a chosen deficit · expected lean gain by training age (McDonald / Aragon rates) · phase timeline</td><td>Goal, phase, training age</td><td>Answers "when" with a range, and dates the milestones on the status screen.</td></tr>
+          <tr><td class="k">Confidence</td><td class="f">Spread across estimators · input completeness · measurement consistency score</td><td>Everything</td><td>Every number carries a confidence ring. More consistent measuring literally sharpens the scan, and the Data quality attributes show it.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="two">
+      <div class="note"><b>Scientific stance.</b> Methods are named on screen, with their published error. The app never claims medical accuracy, and it frames clinical markers with standard guidance rather than diagnosis.</div>
+      <div class="note"><b>Smart scale import</b> is the fastest way to tighten the ensemble. Where available, the app reads the scale's impedance body fat as one more estimator and weights it by its known reliability.</div>
+    </div>
+  </div>
+</section>
+
+<section id="attributes">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">04 · The attribute sheet</span>
+      <h2>Your stats, read like a character screen</h2>
+      <p class="muted">Every attribute is a real derived quantity with a formula, a raw value, a reference band and a trend. Scores run 0 to 100 against the reference for your sex and age bracket, so a 50 is average and 90 is elite, and the raw value always sits next to the score. Nothing here is a reward; it is all measurement.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Group</th><th>Attribute</th><th>Derived from</th><th>Reads as</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Physique</td><td>Body fat · Lean mass · Fat mass · FFMI · Ceiling used · Visceral risk</td><td class="f">Ensemble BF% · trend weight · height · Casey Butt ceiling · waist-to-height</td><td>18.4% ± 2.1 · 152.0 lb · 34.2 lb · 21.3 (86% of 24.8) · WHtR 0.47 low</td></tr>
+          <tr><td class="k">Proportion</td><td>Shoulder-to-waist · Chest-to-waist · V-taper · Arm-to-calf balance · Thigh-to-knee · Grecian index</td><td class="f">Girths · McCallum ratios from wrist · 1.618 reference</td><td>1.49 (target 1.62) · 1.26 · 78 · 100 · 1.72 · 81</td></tr>
+          <tr><td class="k">Symmetry</td><td>Arms · Forearms · Thighs · Calves · Whole-body</td><td class="f">Left vs right girth, 100 − |Δ| / mean</td><td>98.7 · 99.2 · 99.6 · 99.3 · 99.2</td></tr>
+          <tr><td class="k">Metabolism</td><td>BMR · TDEE · Energy balance · Fat-loss rate · Lean-gain rate · Metabolic age</td><td class="f">Katch-McArdle · activity · weight-trend slope vs intake · reference BMR by age</td><td>1,870 kcal · 2,820 kcal · −410 kcal/day · −0.8 lb/wk · +0.15 lb/wk · 29 yr</td></tr>
+          <tr><td class="k">Vitals</td><td>Resting HR · Blood pressure · SpO₂ · HRV · Respiration · Temperature · Sleep · Recovery</td><td class="f">Logged readings and wearable imports · 7-day means · HR trend vs sleep and training load</td><td>Shown as a live monitor strip under the body: 56 bpm · 118/76 · 98% · 72 ms · 14/min · 98.2 °F</td></tr>
+          <tr><td class="k">Attributes</td><td>STR · DEX · CON · END · VIT · CHA (Presence) · WIS (Discipline) · INT (Insight)</td><td class="f">Scored 3 to 20 with a modifier, each a weighted blend of the groups above; optional tests (1RM, timed mile, grip, jump) sharpen STR and END</td><td>14 (+2) · 12 (+1) · 15 (+2) · 13 (+1) · 16 (+3) · 13 (+1) · 15 (+2) · 12 (+1)</td></tr>
+                    <tr><td class="k">Data quality</td><td>Confidence · Measurement consistency · Completeness · Last scan · Scan cadence</td><td class="f">Estimator spread · repeat-measure variance · fields filled · dates</td><td>0.86 · ±0.2 in · 14 of 16 · 28 Dec · every 28 d, due in 9 d</td></tr>
+          <tr><td class="k">Conditions</td><td>Current flags on the status screen</td><td class="f">Rules over the attributes above</td><td>Caloric deficit, moderate · Lean mass rising · Waist trending down · Left arm 0.2 in behind right · Scan due in 9 d · 17% body fat projected 11 Feb</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="two">
+      <div class="note"><b>Per-muscle detail</b> lives on the body itself. Hover or select any of the twenty-one regions and its card shows the girth it is read through, change since the last scan, target, trend and how to measure it. The regions light as a heatmap of change, warm where you grew and cool where you shrank.</div>
+      <div class="note"><b>Everything is explained.</b> Tap any attribute and the sheet shows its formula, its inputs with dates, its reference band and the published error of the method. The status screen is a report you can audit, not a verdict.</div>
+    </div>
+  </div>
+</section>
+
+<section id="body3d">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">05 · The 3D body</span>
+      <h2>A body that is yours, and glows where you change</h2>
+      <p class="muted">The centrepiece. A human mesh whose shape is driven by your measurements, rendered in the browser with real-time lighting, and able to light up any muscle group or region when the interface talks about it. The bodies on this page are the real-time renderer running right now; production replaces the smooth scan body with an anatomical mesh.</p>
+    </div>
+    <dl class="rows">
+      <div class="row"><dt>Shape</dt><dd>A real human mesh, not a drawing. The bodies on this page are the MakeHuman base body (13,380 vertices, all-quad topology, released to the public domain) with its genuine male and female morph targets and a muscle target layered on top. Every line you see in the wireframe is an actual edge of the model. In production the same mesh gains per-region blend shapes for chest, shoulders, arms, waist, hips, glutes, thighs and calves, plus fat and muscle, so your circumferences and body fat drive the shape you see.</dd></div>
+      <div class="row"><dt>Muscle groups</dt><dd>The mesh is segmented into twenty-one anatomical regions with soft edges, each classified against the local axis of its limb or torso slice so front and back split correctly: traps, deltoids, chest, lats, lower back, biceps, triceps, forearms, abs, obliques, glutes, hips, quads, hamstrings, adductors, calves, shins and neck, plus head, hands and feet. Hover a group and it lights up; click to pin it. Its card sits beside the body, never over it, and shows the girth it is read through, change since the last scan, target, trend and a note on how it is measured. When nothing is pinned, the body tours its groups the way it will when the status screen cites one.</dd></div>
+      <div class="row"><dt>Motion</dt><dd>The body breathes, turns its head, sways its arms and shifts its weight, so it never reads as a mannequin. Dashed measurement rings sit at chest, waist, hips, arm, thigh and calf with callouts that follow the body as it turns, and it stands on a scanner platform. A scan plane sweeps it on every full scan. Pose presets, such as a front double-biceps for physique comparison, arrive with the rigged production mesh.</dd></div>
+      <div class="row"><dt>Ghosts</dt><dd>Past scans render as translucent ghosts overlaid or standing beside the current body. Scrub the timeline and watch the mesh morph through your history.</dd></div>
+      <div class="row"><dt>Tech</dt><dd>Three.js via React Three Fiber, glTF model with morph targets, post-processing bloom for the glow, custom shaders for the scan plane and the glass and obsidian materials shown below. Runs on phones; quality tiers degrade bloom and shadow resolution automatically.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="arch">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">06 · Enterprise architecture</span>
+      <h2>Built like a product, not a prototype</h2>
+      <p class="muted">Event-sourced from day one, because the whole product is history. Typed end to end. Deployable as a web app and installable as a PWA on your phone.</p>
+    </div>
+    <div class="arch">
+      <div><h4>Client</h4><p><code>Next.js 15 · React 19 · TypeScript</code><br>React Three Fiber for the body, Framer Motion for UI motion, Tailwind with a token layer, PWA with offline check-ins that sync later.</p></div>
+      <div><h4>API</h4><p><code>tRPC or Next route handlers · Zod</code><br>Typed contracts shared with the client. Server actions for writes. Rate-limited, audited.</p></div>
+      <div><h4>Data</h4><p><code>Postgres · Drizzle ORM</code><br>Append-only <code>events</code> table (weigh-in, measure, check-in, scan, test) with materialized read models for trends, attributes and the status screen.</p></div>
+      <div><h4>Engines</h4><p><code>Pure TypeScript packages</code><br><code>@pyg/composition</code> (estimators, ensembles, projections), <code>@pyg/attributes</code> (scores, references, symmetry, conditions). Fully unit tested against published reference values.</p></div>
+      <div><h4>Auth and identity</h4><p><code>Auth.js or Clerk</code><br>Passkeys and magic links. Single-user first, multi-tenant ready so the same build can later host a household or a coach's roster.</p></div>
+      <div><h4>Integrations</h4><p><code>Apple Health · Health Connect · Withings · Garmin</code><br>Scale and step import through a connector layer; each import is just another event.</p></div>
+      <div><h4>Recompute</h4><p><code>On every write</code><br>Saving an event recomputes trend smoothing, composition, every attribute, conditions and projections in the same request, so the screen is current the moment you finish typing. No nightly job. Idempotent and replayable from the event log.</p></div>
+      <div><h4>Quality</h4><p><code>Vitest · Playwright · GitHub Actions</code><br>Type checks, estimator golden tests, visual regression on the body renderer, preview deploys per branch, error and performance monitoring.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">07 · Build order</span>
+      <h2>Four phases</h2>
+    </div>
+    <div class="phases">
+      <div class="phase"><span class="eyebrow">Phase 1</span><h3>Baseline</h3><ul><li>Intake, weigh-in, measurements, optional check-in</li><li>Composition engine v1 with ensemble BF%</li><li>Event log, timeline, trend charts</li><li>Physique, Proportion, Symmetry and Data quality attributes</li><li>3D body with selectable regions and cards</li></ul></div>
+      <div class="phase"><span class="eyebrow">Phase 2</span><h3>Full sheet</h3><ul><li>Metabolism, Momentum and Conditions</li><li>Full scan report with confidence</li><li>Parametric body from measurements</li><li>Ghost overlays and timeline scrubbing</li><li>PWA and offline logging</li></ul></div>
+      <div class="phase"><span class="eyebrow">Phase 3</span><h3>Capability</h3><ul><li>Capability tests that sharpen STR and END</li><li>Live vitals strip from manual entry and wearables</li><li>Optional food and training lines</li><li>Smart scale and health imports</li><li>Photo comparison with alignment guides</li></ul></div>
+      <div class="phase"><span class="eyebrow">Phase 4</span><h3>Compare</h3><ul><li>Heatmap and proportion overlays</li><li>Shareable scan cards and PDF report</li><li>Pose presets for physique checks</li><li>Household or coach roster</li><li>Data export and full audit history</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="directions">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">08 · Visual system</span>
+      <h2>Two themes, one System</h2>
+      <p class="muted">Bioscan is the light theme and Obsidian is the dark theme. The app follows the device setting and offers a manual switch, and both share one layout, one panel set and one body renderer; only material, palette and type change. Each screen below is the status screen, built on a strict hairline grid with monospace labels and tabular numbers: body and live vitals pinned on the left, the selected region's card pinned at the top of the right column, and the attribute sheet scrolling beneath it. The body in each is a real human mesh rendered live, with its true quad wireframe, measurement rings and callouts. Drag to rotate, toggle male or female to morph it, hover a muscle group to light it up, and click to pin it and read its data.</p>
+    </div>
+
+    <!-- B -->
+    <article class="dir" id="direction-b">
+      <div class="dir-head">
+        <div class="stack">
+          <div class="letter">Light</div>
+          <h3>Bioscan</h3>
+          <p class="lead">The instrument. A luminous lab: white panels on a faint measurement grid, and a frosted-glass body with regions tinted by change since the last scan. The drama is in the reveal, when a scan plane paints the body region by region.</p>
+          <p class="muted">The daytime face of the app. Attributes read as instrument readouts: raw value, score, bar. Conditions are a quiet list. Think a DEXA report crossed with a high-end health device. Switching to dark hands the same screen to Obsidian.</p>
+        </div>
+        <div class="dir-meta">
+          <div class="swatches">
+            <div class="sw" style="background:#F6F8FB"><span>lab</span></div>
+            <div class="sw" style="background:#FFFFFF"><span>panel</span></div>
+            <div class="sw" style="background:#1B2230"><span>graphite</span></div>
+            <div class="sw" style="background:#0A9FBF"><span>cyan</span></div>
+            <div class="sw" style="background:#E8553A"><span>coral</span></div>
+            <div class="sw" style="background:#E2E7F0"><span>hairline</span></div>
+          </div>
+          <div class="type-sample"><div class="d" style="font-family:'Manrope',sans-serif;font-weight:700;letter-spacing:-.01em">18.4% <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:400">± 2.1</span></div><div class="b">Manrope for text. JetBrains Mono for every number and label.</div></div>
+        </div>
+      </div>
+
+      <div class="mock dirB" aria-label="Bioscan light theme: status screen">
+        <div class="mtop"><span class="brand"><i style="background:#0A9FBF"></i>Pygmalion · Status</span><span>28 Dec 2026 · scan 06 of 06</span></div>
+                <div class="mgrid">
+          <div class="mcol">
+            <div class="mbody">
+              <canvas class="body3d" data-mode="B" data-sex="1" aria-label="Frosted glass body render with heatmap" data-card="#card-b"></canvas>
+              <div class="hud top"><span>Scan shell · heatmap</span><div class="sexsw" role="group" aria-label="Body sex"><button type="button" data-sex="0">Male</button><button type="button" data-sex="1">Female</button></div></div>
+              <div class="leg"><i></i><span>circumference down · up</span></div>
+              <div class="hud bot"><span>Region <b data-region>Chest</b></span><span>Δ vs scan 05</span></div>
+            </div>
+            <div class="vitals" data-vitals>
+              <canvas class="vcv" aria-label="Live vitals trace"></canvas>
+              <div class="vrow">
+                <div class="vi"><span class="vl"><span class="hb">♥</span> HR</span><b class="vv" data-hr>56</b><span class="vu">bpm · resting</span></div>
+                <div class="vi"><span class="vl">BP</span><b class="vv">118/76</b><span class="vu">mmHg</span></div>
+                <div class="vi"><span class="vl">SpO₂</span><b class="vv">98</b><span class="vu">%</span></div>
+                <div class="vi"><span class="vl">HRV</span><b class="vv">72</b><span class="vu">ms rMSSD</span></div>
+                <div class="vi"><span class="vl">Resp</span><b class="vv">14</b><span class="vu">/min</span></div>
+                <div class="vi"><span class="vl">Temp</span><b class="vv">98.2</b><span class="vu">°F</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="mright">
+            <div class="panel rcard" id="card-b" aria-live="polite"></div>
+            <div class="mside">
+            <div class="panel">
+              <div class="ph"><span>Status</span><span>cut · week 7</span></div>
+              <div class="r"><span>James · 34 · 5 ft 11</span><span class="v dim">scan 06 of 06</span></div>
+              <div class="big">186.2<small>lb trend</small></div>
+              <div class="r"><span>30-day change</span><span class="v acc">−3.7 lb</span></div>
+              <div class="r"><span>Body fat · 3 methods</span><span class="v">18.4% ± 2.1</span></div>
+              <div class="r"><span>Lean mass</span><span class="v">152.0 lb</span></div>
+              <div class="r"><span>Fat mass</span><span class="v">34.2 lb</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Physique</span><span>score</span></div>
+              <div class="ar"><span class="an">Body fat</span><span class="av">18.4%</span><span class="as">71</span><div class="bar"><i style="width:71%"></i></div></div>
+              <div class="ar"><span class="an">FFMI · ceiling 24.8</span><span class="av">21.3</span><span class="as">86</span><div class="bar"><i style="width:86%"></i></div></div>
+              <div class="ar"><span class="an">Visceral risk · WHtR</span><span class="av">0.47 low</span><span class="as">88</span><div class="bar"><i style="width:88%"></i></div></div>
+              <div class="ar"><span class="an">Potential left</span><span class="av">+9.6 lb lean</span><span class="as">60</span><div class="bar"><i style="width:60%"></i></div></div>
+              <div class="ar"><span class="an">Metabolic age</span><span class="av">29 yr</span><span class="as">78</span><div class="bar"><i style="width:78%"></i></div></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Proportion</span><span>score</span></div>
+              <div class="ar"><span class="an">Shoulder / waist</span><span class="av">1.49 · ref 1.62</span><span class="as">92</span><div class="bar"><i style="width:92%"></i></div></div>
+              <div class="ar"><span class="an">Chest / waist</span><span class="av">1.26</span><span class="as">84</span><div class="bar"><i style="width:84%"></i></div></div>
+              <div class="ar"><span class="an">V-taper</span><span class="av">78</span><span class="as">78</span><div class="bar"><i style="width:78%"></i></div></div>
+              <div class="ar"><span class="an">Arm / calf balance</span><span class="av">15.3 / 15.3</span><span class="as">100</span><div class="bar"><i style="width:100%"></i></div></div>
+              <div class="ar"><span class="an">Grecian index</span><span class="av">81</span><span class="as">81</span><div class="bar"><i style="width:81%"></i></div></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Symmetry</span><span>left vs right</span></div>
+              <div class="ar"><span class="an">Arms</span><span class="av">15.1 / 15.3</span><span class="as">98</span><div class="bar"><i style="width:98%"></i></div></div>
+              <div class="ar"><span class="an">Forearms</span><span class="av">12.0 / 12.1</span><span class="as">99</span><div class="bar"><i style="width:99%"></i></div></div>
+              <div class="ar"><span class="an">Thighs</span><span class="av">23.8 / 23.9</span><span class="as">99</span><div class="bar"><i style="width:99%"></i></div></div>
+              <div class="ar"><span class="an">Calves</span><span class="av">15.2 / 15.3</span><span class="as">99</span><div class="bar"><i style="width:99%"></i></div></div>
+              <div class="ar"><span class="an">Whole body</span><span class="av">99.2</span><span class="as">99</span><div class="bar"><i style="width:99%"></i></div></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Metabolism</span><span>Katch-McArdle</span></div>
+              <div class="r"><span>BMR</span><span class="v">1,870 kcal</span></div>
+              <div class="r"><span>TDEE</span><span class="v">2,820 kcal</span></div>
+              <div class="r"><span>Energy balance</span><span class="v acc">−410 kcal / d</span></div>
+              <div class="r"><span>Fat-loss rate</span><span class="v">−0.8 lb / wk</span></div>
+              <div class="r"><span>Lean-gain rate</span><span class="v">+0.15 lb / wk</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Conditions</span><span>now</span></div>
+              <div class="r"><span class="lbl"><i class="dot"></i>Caloric deficit · moderate</span><span class="v dim">−410 / d</span></div>
+              <div class="r"><span class="lbl"><i class="dot"></i>Lean mass rising</span><span class="v dim">+0.6 lb</span></div>
+              <div class="r"><span class="lbl"><i class="dot cool"></i>Waist trending down</span><span class="v dim">−0.6 in</span></div>
+              <div class="r"><span class="lbl"><i class="dot warn"></i>Left arm behind right</span><span class="v dim">−0.2 in</span></div>
+              <div class="r"><span class="lbl"><i class="dot dim"></i>Scan due</span><span class="v dim">in 9 d</span></div>
+            </div>
+            <div class="panel wide">
+              <div class="ph"><span>Attributes</span><span>3 to 20 · modifier · derived from the sheet</span></div>
+              <div class="stats">
+                <div class="stat2"><span class="ab">STR</span><b class="sc">14</b><span class="md">+2</span><span class="nm">Strength</span><span class="src">Lean mass 152 lb · FFMI 21.3 · 1RM untested</span></div>
+                <div class="stat2"><span class="ab">DEX</span><b class="sc">12</b><span class="md">+1</span><span class="nm">Dexterity</span><span class="src">Symmetry 99.2 · balance 100</span></div>
+                <div class="stat2"><span class="ab">CON</span><b class="sc">15</b><span class="md">+2</span><span class="nm">Constitution</span><span class="src">Body fat 18.4% · WHtR 0.47 · recovery 81</span></div>
+                <div class="stat2"><span class="ab">END</span><b class="sc">13</b><span class="md">+1</span><span class="nm">Endurance</span><span class="src">Resting HR 56 · 9.4k steps / d</span></div>
+                <div class="stat2"><span class="ab">VIT</span><b class="sc">16</b><span class="md">+3</span><span class="nm">Vitality</span><span class="src">Sleep 7.2 h · BP 118/76 · HRV 72</span></div>
+                <div class="stat2"><span class="ab">CHA</span><b class="sc">13</b><span class="md">+1</span><span class="nm">Presence</span><span class="src">Grecian 81 · V-taper 78</span></div>
+                <div class="stat2"><span class="ab">WIS</span><b class="sc">15</b><span class="md">+2</span><span class="nm">Discipline</span><span class="src">Consistency ±0.2 in · cadence kept</span></div>
+                <div class="stat2"><span class="ab">INT</span><b class="sc">12</b><span class="md">+1</span><span class="nm">Insight</span><span class="src">Completeness 14 / 16 · 3 estimators</span></div>
+              </div>
+            </div>
+            <div class="panel wide">
+              <div class="ph"><span>Regions · change since scan 05</span><span>inches</span></div>
+              <div class="dl"><span>Chest</span><div class="db"><i class="pos" style="width:14%"></i></div><span class="v">+0.4</span></div>
+              <div class="dl"><span>Shoulders</span><div class="db"><i class="pos" style="width:10%"></i></div><span class="v">+0.3</span></div>
+              <div class="dl"><span>Waist</span><div class="db"><i class="neg" style="width:22%"></i></div><span class="v">−0.6</span></div>
+              <div class="dl"><span>Arms (avg)</span><div class="db"><i class="pos" style="width:7%"></i></div><span class="v">+0.2</span></div>
+              <div class="dl"><span>Thighs (avg)</span><div class="db"><i class="pos" style="width:4%"></i></div><span class="v">+0.1</span></div>
+              <div class="dl"><span>Calves (avg)</span><div class="db"><i class="pos" style="width:2%"></i></div><span class="v">+0.1</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Trend weight · 30 d</span><b>−3.7 lb</b></div>
+              <svg class="spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
+                <path class="g" d="M0 15H200M0 30H200M0 45H200"/>
+                <path class="a" d="M0 18 L25 20 L50 17 L75 22 L100 24 L125 27 L150 30 L175 33 L200 36 L200 60 L0 60 Z"/>
+                <path class="l" d="M0 18 L25 20 L50 17 L75 22 L100 24 L125 27 L150 30 L175 33 L200 36"/>
+              </svg>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Data quality</span><span>scan 06</span></div>
+              <div class="r"><span>Confidence</span><span class="v">0.86</span></div>
+              <div class="r"><span>Measurement consistency</span><span class="v">± 0.2 in</span></div>
+              <div class="r"><span>Completeness</span><span class="v">14 / 16</span></div>
+              <div class="r"><span>Next scan</span><span class="v">due in 9 d</span></div>
+            </div>
+            </div>
+          </div>
+        </div>
+        <div class="toast" style="background:#1B2230;color:#fff"><b style="color:#5FD3EA">Scan 06</b><span>Fat mass −1.1 lb, lean mass +0.6 lb since scan 05. Confidence improved: measurements consistent within 0.2 in.</span></div>
+      </div>
+
+      <div class="pros">
+        <div class="g"><h4>Strengths</h4>Most scientific and the most readable. Light mode for daytime use. The heatmap body communicates change instantly without any explanation.</div>
+        <div class="w"><h4>Risks</h4>Can read as a health app if the scan reveal and attribute animations are not given real motion design.</div>
+        <div class="n"><h4>Best for</h4>Reading the full sheet, checking a scan report, showing someone your numbers in daylight.</div>
+      </div>
+    </article>
+
+    <!-- C -->
+    <article class="dir" id="direction-c">
+      <div class="dir-head">
+        <div class="stack">
+          <div class="letter">Dark</div>
+          <h3>Obsidian</h3>
+          <p class="lead">The terminal. Black glass and amber, the way a Pip-Boy or a cockpit instrument reads at night. The body is polished black stone traced in gold wire, and a muscle group that is growing glows from within like heated metal.</p>
+          <p class="muted">The night face of the app. Same screen, same panels, skinned in gold on black with squared technical headers. Nothing is louder here except the glow. Switching to light hands the same screen to Bioscan.</p>
+        </div>
+        <div class="dir-meta">
+          <div class="swatches">
+            <div class="sw" style="background:#0C0912"><span>obsidian</span></div>
+            <div class="sw" style="background:#120E19"><span>panel</span></div>
+            <div class="sw" style="background:#D9A24A"><span>gold</span></div>
+            <div class="sw" style="background:#FF7A1A"><span>ember</span></div>
+            <div class="sw" style="background:#8A5CF6"><span>violet</span></div>
+            <div class="sw" style="background:#EDE4D3"><span>bone</span></div>
+          </div>
+          <div class="type-sample"><div class="d" style="font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.06em">STATUS · SCAN 06</div><div class="b">Chakra Petch for headers. Sora for text, JetBrains Mono for numbers.</div></div>
+        </div>
+      </div>
+
+      <div class="mock dirC" aria-label="Obsidian dark theme: status screen">
+        <div class="mtop"><span class="brand"><i style="background:#D9A24A"></i>Pygmalion · Status</span><span>28 Dec 2026 · scan 06 of 06</span></div>
+                <div class="mgrid">
+          <div class="mcol">
+            <div class="mbody">
+              <canvas class="body3d" data-mode="C" aria-label="Obsidian body render with gold wire" data-card="#card-c"></canvas>
+              <div class="hud top"><span>Obsidian · scan 06</span><div class="sexsw" role="group" aria-label="Body sex"><button type="button" data-sex="0">Male</button><button type="button" data-sex="1">Female</button></div></div>
+              <div class="hud bot"><span>Region <b data-region>Chest</b></span><span><span class="ghost">◈ Ghost: scan 01</span></span></div>
+            </div>
+            <div class="vitals" data-vitals>
+              <canvas class="vcv" aria-label="Live vitals trace"></canvas>
+              <div class="vrow">
+                <div class="vi"><span class="vl"><span class="hb">♥</span> HR</span><b class="vv" data-hr>56</b><span class="vu">bpm · resting</span></div>
+                <div class="vi"><span class="vl">BP</span><b class="vv">118/76</b><span class="vu">mmHg</span></div>
+                <div class="vi"><span class="vl">SpO₂</span><b class="vv">98</b><span class="vu">%</span></div>
+                <div class="vi"><span class="vl">HRV</span><b class="vv">72</b><span class="vu">ms rMSSD</span></div>
+                <div class="vi"><span class="vl">Resp</span><b class="vv">14</b><span class="vu">/min</span></div>
+                <div class="vi"><span class="vl">Temp</span><b class="vv">98.2</b><span class="vu">°F</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="mright">
+            <div class="panel rcard" id="card-c" aria-live="polite"></div>
+            <div class="mside">
+            <div class="panel">
+              <div class="ph"><span>Status</span><span>cut · week 7</span></div>
+              <div class="r"><span>James · 34 · 5 ft 11</span><span class="v dim">scan 06 of 06</span></div>
+              <div class="big">186.2<small>lb trend</small></div>
+              <div class="r"><span>30-day change</span><span class="v acc">−3.7 lb</span></div>
+              <div class="r"><span>Body fat · 3 methods</span><span class="v">18.4% ± 2.1</span></div>
+              <div class="r"><span>Lean mass</span><span class="v">152.0 lb</span></div>
+              <div class="r"><span>Fat mass</span><span class="v">34.2 lb</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Physique</span><span>score</span></div>
+              <div class="ar"><span class="an">Body fat</span><span class="av">18.4%</span><span class="as">71</span><div class="bar"><i style="width:71%"></i></div></div>
+              <div class="ar"><span class="an">FFMI · ceiling 24.8</span><span class="av">21.3</span><span class="as">86</span><div class="bar"><i style="width:86%"></i></div></div>
+              <div class="ar"><span class="an">Visceral risk · WHtR</span><span class="av">0.47 low</span><span class="as">88</span><div class="bar"><i style="width:88%"></i></div></div>
+              <div class="ar"><span class="an">Potential left</span><span class="av">+9.6 lb lean</span><span class="as">60</span><div class="bar"><i style="width:60%"></i></div></div>
+              <div class="ar"><span class="an">Metabolic age</span><span class="av">29 yr</span><span class="as">78</span><div class="bar"><i style="width:78%"></i></div></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Proportion</span><span>score</span></div>
+              <div class="ar"><span class="an">Shoulder / waist</span><span class="av">1.49 · ref 1.62</span><span class="as">92</span><div class="bar"><i style="width:92%"></i></div></div>
+              <div class="ar"><span class="an">Chest / waist</span><span class="av">1.26</span><span class="as">84</span><div class="bar"><i style="width:84%"></i></div></div>
+              <div class="ar"><span class="an">V-taper</span><span class="av">78</span><span class="as">78</span><div class="bar"><i style="width:78%"></i></div></div>
+              <div class="ar"><span class="an">Arm / calf balance</span><span class="av">15.3 / 15.3</span><span class="as">100</span><div class="bar"><i style="width:100%"></i></div></div>
+              <div class="ar"><span class="an">Grecian index</span><span class="av">81</span><span class="as">81</span><div class="bar"><i style="width:81%"></i></div></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Symmetry</span><span>left vs right</span></div>
+              <div class="ar"><span class="an">Arms</span><span class="av">15.1 / 15.3</span><span class="as">98</span><div class="bar"><i style="width:98%"></i></div></div>
+              <div class="ar"><span class="an">Forearms</span><span class="av">12.0 / 12.1</span><span class="as">99</span><div class="bar"><i style="width:99%"></i></div></div>
+              <div class="ar"><span class="an">Thighs</span><span class="av">23.8 / 23.9</span><span class="as">99</span><div class="bar"><i style="width:99%"></i></div></div>
+              <div class="ar"><span class="an">Calves</span><span class="av">15.2 / 15.3</span><span class="as">99</span><div class="bar"><i style="width:99%"></i></div></div>
+              <div class="ar"><span class="an">Whole body</span><span class="av">99.2</span><span class="as">99</span><div class="bar"><i style="width:99%"></i></div></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Metabolism</span><span>Katch-McArdle</span></div>
+              <div class="r"><span>BMR</span><span class="v">1,870 kcal</span></div>
+              <div class="r"><span>TDEE</span><span class="v">2,820 kcal</span></div>
+              <div class="r"><span>Energy balance</span><span class="v acc">−410 kcal / d</span></div>
+              <div class="r"><span>Fat-loss rate</span><span class="v">−0.8 lb / wk</span></div>
+              <div class="r"><span>Lean-gain rate</span><span class="v">+0.15 lb / wk</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Conditions</span><span>now</span></div>
+              <div class="r"><span class="lbl"><i class="dot"></i>Caloric deficit · moderate</span><span class="v dim">−410 / d</span></div>
+              <div class="r"><span class="lbl"><i class="dot"></i>Lean mass rising</span><span class="v dim">+0.6 lb</span></div>
+              <div class="r"><span class="lbl"><i class="dot cool"></i>Waist trending down</span><span class="v dim">−0.6 in</span></div>
+              <div class="r"><span class="lbl"><i class="dot warn"></i>Left arm behind right</span><span class="v dim">−0.2 in</span></div>
+              <div class="r"><span class="lbl"><i class="dot dim"></i>Scan due</span><span class="v dim">in 9 d</span></div>
+            </div>
+            <div class="panel wide">
+              <div class="ph"><span>Attributes</span><span>3 to 20 · modifier · derived from the sheet</span></div>
+              <div class="stats">
+                <div class="stat2"><span class="ab">STR</span><b class="sc">14</b><span class="md">+2</span><span class="nm">Strength</span><span class="src">Lean mass 152 lb · FFMI 21.3 · 1RM untested</span></div>
+                <div class="stat2"><span class="ab">DEX</span><b class="sc">12</b><span class="md">+1</span><span class="nm">Dexterity</span><span class="src">Symmetry 99.2 · balance 100</span></div>
+                <div class="stat2"><span class="ab">CON</span><b class="sc">15</b><span class="md">+2</span><span class="nm">Constitution</span><span class="src">Body fat 18.4% · WHtR 0.47 · recovery 81</span></div>
+                <div class="stat2"><span class="ab">END</span><b class="sc">13</b><span class="md">+1</span><span class="nm">Endurance</span><span class="src">Resting HR 56 · 9.4k steps / d</span></div>
+                <div class="stat2"><span class="ab">VIT</span><b class="sc">16</b><span class="md">+3</span><span class="nm">Vitality</span><span class="src">Sleep 7.2 h · BP 118/76 · HRV 72</span></div>
+                <div class="stat2"><span class="ab">CHA</span><b class="sc">13</b><span class="md">+1</span><span class="nm">Presence</span><span class="src">Grecian 81 · V-taper 78</span></div>
+                <div class="stat2"><span class="ab">WIS</span><b class="sc">15</b><span class="md">+2</span><span class="nm">Discipline</span><span class="src">Consistency ±0.2 in · cadence kept</span></div>
+                <div class="stat2"><span class="ab">INT</span><b class="sc">12</b><span class="md">+1</span><span class="nm">Insight</span><span class="src">Completeness 14 / 16 · 3 estimators</span></div>
+              </div>
+            </div>
+            <div class="panel wide">
+              <div class="ph"><span>Regions · change since scan 05</span><span>inches</span></div>
+              <div class="dl"><span>Chest</span><div class="db"><i class="pos" style="width:14%"></i></div><span class="v">+0.4</span></div>
+              <div class="dl"><span>Shoulders</span><div class="db"><i class="pos" style="width:10%"></i></div><span class="v">+0.3</span></div>
+              <div class="dl"><span>Waist</span><div class="db"><i class="neg" style="width:22%"></i></div><span class="v">−0.6</span></div>
+              <div class="dl"><span>Arms (avg)</span><div class="db"><i class="pos" style="width:7%"></i></div><span class="v">+0.2</span></div>
+              <div class="dl"><span>Thighs (avg)</span><div class="db"><i class="pos" style="width:4%"></i></div><span class="v">+0.1</span></div>
+              <div class="dl"><span>Calves (avg)</span><div class="db"><i class="pos" style="width:2%"></i></div><span class="v">+0.1</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Trend weight · 30 d</span><b>−3.7 lb</b></div>
+              <svg class="spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
+                <path class="g" d="M0 15H200M0 30H200M0 45H200"/>
+                <path class="a" d="M0 18 L25 20 L50 17 L75 22 L100 24 L125 27 L150 30 L175 33 L200 36 L200 60 L0 60 Z"/>
+                <path class="l" d="M0 18 L25 20 L50 17 L75 22 L100 24 L125 27 L150 30 L175 33 L200 36"/>
+              </svg>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>Data quality</span><span>scan 06</span></div>
+              <div class="r"><span>Confidence</span><span class="v">0.86</span></div>
+              <div class="r"><span>Measurement consistency</span><span class="v">± 0.2 in</span></div>
+              <div class="r"><span>Completeness</span><span class="v">14 / 16</span></div>
+              <div class="r"><span>Next scan</span><span class="v">due in 9 d</span></div>
+            </div>
+            </div>
+          </div>
+        </div>
+        <div class="toast"><b>Scan 06</b><span>Fat mass −1.1 lb, lean mass +0.6 lb since scan 05. Confidence improved: measurements consistent within 0.2 in.</span></div>
+      </div>
+
+      <div class="pros">
+        <div class="g"><h4>Strengths</h4>The most distinctive. Gold wire on black stone makes the body the hero, and the amber-terminal feel suits a status screen at night.</div>
+        <div class="w"><h4>Risks</h4>Gold on black limits dense data; the attribute panels need disciplined contrast and the bone text colour everywhere numbers matter.</div>
+        <div class="n"><h4>Best for</h4>Evening check-ins, the body view, watching a region heat as a scan paints it.</div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="choose">
+  <div class="stack-lg">
+    <div class="stack col">
+      <span class="eyebrow">09 · Light and dark, side by side</span>
+      <h2>What changes with the theme</h2>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th></th><th>Bioscan · light</th><th>Obsidian · dark</th></tr></thead>
+        <tbody>
+          <tr><td class="k">When it shows</td><td>Device in light mode, or chosen manually</td><td>Device in dark mode, or chosen manually</td></tr>
+          <tr><td class="k">Body material</td><td>Frosted glass with faint graphite wire, heatmap by change</td><td>Polished obsidian with gold wire, ember glow where growing</td></tr>
+          <tr><td class="k">Voice</td><td>Instrument readouts on white</td><td>Amber terminal on black</td></tr>
+          <tr><td class="k">Type</td><td>Manrope with JetBrains Mono numbers</td><td>Chakra Petch headers, Sora text, JetBrains Mono numbers</td></tr>
+          <tr><td class="k">Accents</td><td>Cyan for cooling, coral for growth</td><td>Gold for growth, violet for ghosts</td></tr>
+          <tr><td class="k">Motion signature</td><td>Scan paints the body, soft number counts</td><td>Ember rising through the wire as a scan paints it</td></tr>
+          <tr><td class="k">Shared</td><td colspan="2">Layout, hairline grid, panel set, attribute sheet, vitals monitor, body mesh, regions, rings, callouts, pinned cards, scan engine</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pick">
+      <div><span class="eyebrow">Decision</span><h3>Bioscan light, Obsidian dark</h3><p>One product with two faces. Every screen is designed once on the shared grid and skinned twice, so the themes never drift apart.</p></div>
+      <div><span class="eyebrow">Body</span><h3>Real mesh, selectable groups</h3><p>The MakeHuman base body with true male and female morphs, twenty-one soft-edged muscle regions, measurement rings and callouts. Production adds per-region blend shapes driven by your measurements.</p></div>
+      <div><span class="eyebrow">Next step</span><h3>Phase 1 prototype</h3><p>Intake, weigh and measure on demand, optional check-in, the composition engine with recompute on every save, the event log, the first attribute groups, and this body renderer wired to real data, in both themes.</p></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script type="module">
+import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js';
+(async function(){
+var canvases=Array.prototype.slice.call(document.querySelectorAll('canvas.body3d'));
+if(!canvases.length)return;
+function fail(c,msg){var f=document.createElement('div');f.className='nogl';f.textContent=msg;c.parentNode.appendChild(f);}
+var data;
+try{
+ var res=await fetch('pygmalion-body.txt');if(!res.ok)throw new Error('http '+res.status);
+ var b64=(await res.text()).trim();var bin=atob(b64);var u8=new Uint8Array(bin.length);for(var bi=0;bi<bin.length;bi++)u8[bi]=bin.charCodeAt(bi);var buf=u8.buffer;var dv=new DataView(buf);
+ if(String.fromCharCode(dv.getUint8(0),dv.getUint8(1),dv.getUint8(2),dv.getUint8(3))!=='PYGB')throw new Error('bad magic');
+ var n=dv.getUint32(4,true),nTri=dv.getUint32(8,true),nEdge=dv.getUint32(12,true),nSets=dv.getUint32(16,true),qs=dv.getFloat32(20,true);
+ var off=24;var base=new Float32Array(buf,off,n*3);off+=n*12;
+ var tris=new Uint16Array(buf,off,nTri*3);off+=nTri*6;
+ var edges=new Uint16Array(buf,off,nEdge*2);off+=nEdge*4;
+ var sets=[];for(var s=0;s<nSets;s++){var q=new Int16Array(buf,off,n*3);off+=n*6;var f=new Float32Array(n*3);for(var i=0;i<n*3;i++)f[i]=q[i]*qs;sets.push(f);}
+ data={n:n,base:base,tris:tris,edges:edges,sets:sets};
+}catch(e){canvases.forEach(function(c){fail(c,'The body model could not be loaded.');});return;}
+var N=data.n;
+
+/* ---------- shape: male / female with an athletic muscle level ---------- */
+var MUS_M=1.0,MUS_F=0.7;
+function shape(out,fem){var b=data.base,m=data.sets[0],f=data.sets[1],mm=data.sets[2],fm=data.sets[3];var a=1-fem;for(var i=0;i<out.length;i++)out[i]=b[i]+a*(m[i]+MUS_M*mm[i])+fem*(f[i]+MUS_F*fm[i]);
+ for(var v=0;v<out.length;v+=3){var y=out[v+1];var sx=1.05+0.08*sstep(0.12,0.52,y)*(1-fem*0.5);out[v]*=sx;out[v+2]*=1.05;}}
+var male=new Float32Array(N*3);shape(male,0);
+
+/* ---------- anatomy segmentation (ids), relative to the local limb or torso axis ---------- */
+var RNAME=['Head','Neck','Traps','Deltoids','Chest','Lats','Lower back','Biceps','Triceps','Forearms','Hands','Abs','Obliques','Glutes','Hips','Quads','Hamstrings','Adductors','Calves','Shins','Feet'];
+function bandStats(filter){var B=45,sx=new Float64Array(B),sz=new Float64Array(B),c=new Uint32Array(B);
+ for(var i=0;i<N;i++){var ax=Math.abs(male[i*3]),y=male[i*3+1],z=male[i*3+2];if(!filter(ax,y,z))continue;var b=Math.min(B-1,Math.max(0,Math.floor((y+0.9)/1.8*B)));sx[b]+=ax;sz[b]+=z;c[b]++;}
+ return function(y){var b=Math.min(B-1,Math.max(0,Math.floor((y+0.9)/1.8*B)));for(var d=0;d<B;d++){var lo=b-d,hi=b+d;if(lo>=0&&c[lo])return {cx:sx[lo]/c[lo],cz:sz[lo]/c[lo]};if(hi<B&&c[hi])return {cx:sx[hi]/c[hi],cz:sz[hi]/c[hi]};}return {cx:0,cz:0};};}
+var armC=bandStats(function(ax,y,z){return ax>0.23&&y<0.46&&y>-0.02;});
+var legC=bandStats(function(ax,y,z){return y<0.08&&y>-0.82&&ax<0.30&&ax>0.02;});
+var torsoC=bandStats(function(ax,y,z){return ax<0.23&&y>-0.12&&y<0.66;});
+var regionOf=new Uint8Array(N);
+for(var i=0;i<N;i++){
+ var x=Math.abs(male[i*3]),y=male[i*3+1],z=male[i*3+2],r,c,dx,dz,rr;
+ if(y<-0.82)r=20;
+ else if(y<-0.44){c=legC(y);r=(z<c.cz)?18:19;}
+ else if(y<-0.12){c=legC(y);dx=x-c.cx;dz=z-c.cz;rr=Math.hypot(dx,dz)+1e-6;if(dz>0.3*rr)r=15;else if(dz<-0.3*rr)r=16;else r=(dx<0)?17:(dz>=0?15:16);}
+ else if(x>0.45&&y<-0.02)r=10;
+ else if(x>0.23&&y<0.21)r=9;
+ else if(x>0.23&&y<0.42){c=armC(y);r=(z>c.cz)?7:8;}
+ else if(x>0.17&&y>=0.40&&y<0.62)r=3;
+ else if(y>=0.66)r=0;
+ else{c=torsoC(y);var front=z>c.cz;
+  if(y>=0.58)r=(x<0.08||front)?1:2;
+  else if(y>=0.54&&!front&&x<0.2)r=2;
+  else if(y>=0.44)r=front?4:(x<0.2?2:5);
+  else if(y>=0.38)r=front?4:5;
+  else if(y>=0.22)r=front?(x<0.085?11:12):5;
+  else if(y>=0.08)r=front?(x<0.085?11:12):6;
+  else r=front?14:13;}
+ regionOf[i]=r;
+}
+/* adjacency for soft edges */
+var deg=new Uint16Array(N);for(i=0;i<data.edges.length;i++)deg[data.edges[i]]++;
+var adjStart=new Uint32Array(N+1);for(i=0;i<N;i++)adjStart[i+1]=adjStart[i]+deg[i];
+var adj=new Uint16Array(adjStart[N]);var fillp=new Uint32Array(N);
+for(i=0;i<data.edges.length;i+=2){var a=data.edges[i],b=data.edges[i+1];adj[adjStart[a]+fillp[a]++]=b;adj[adjStart[b]+fillp[b]++]=a;}
+function blur(src,iter){var cur=src,nxt=new Float32Array(N);for(var k=0;k<iter;k++){for(var v=0;v<N;v++){var s=0,c=adjStart[v+1]-adjStart[v];for(var e=adjStart[v];e<adjStart[v+1];e++)s+=cur[adj[e]];nxt[v]=c?0.45*cur[v]+0.55*s/c:cur[v];}var t=cur;cur=nxt;nxt=(t===src)?new Float32Array(N):t;}return cur;}
+var MASK=[];for(var rr=0;rr<RNAME.length;rr++){var m0=new Float32Array(N);for(i=0;i<N;i++)m0[i]=regionOf[i]===rr?1:0;MASK.push(blur(m0,3));}
+
+/* ---------- example data per region ---------- */
+var TOUR=[4,3,2,5,7,8,9,11,12,6,13,14,15,16,17,18,19,1];
+var BHEAT=[0,-.1,.3,.4,.55,.35,.1,.3,.3,.2,0,-.8,-.7,-.25,-.3,.15,.1,0,.1,0,0];
+function D(m,d,t,p,note,s){return {m:m,d:d,t:t,p:p,note:note,s:s};}
+var S_UP=[0,1,2,2,3,4,4,5],S_DN=[8,7,6,5,4,3,2,1],S_FLAT=[3,3,3,3,3,3,3,3];
+function ser(b,k,a){return a.map(function(v){return +(b+v*k).toFixed(1);});}
+var RD={
+ m:{1:D('15.6 in','−0.1 in','15.5 in',92,'Neck below the larynx, tape level. Feeds the US Navy body-fat estimate with the waist.',ser(15.9,-.05,S_UP)),
+    2:D('Shoulders 49.2 in','+0.3 in','52.4 in',72,'Upper traps and rhomboids. Shrug and row volume show here first; feeds the shoulder girth.',ser(48.2,.14,S_UP)),
+    3:D('Shoulders 49.2 in','+0.3 in','52.4 in',72,'Deltoids, measured as shoulder girth over the caps. Shoulder-to-waist 1.49, Grecian target 1.62.',ser(48.2,.14,S_UP)),
+    4:D('41.6 in','+0.4 in','43.1 in',68,'Chest at the nipple line, relaxed. Grecian ideal 6.5× wrist. Fastest-growing region over 90 days.',ser(40.2,.2,S_UP)),
+    5:D('Width 19.1 in','+0.2 in','Taper 1.62',61,'Lats, spread measured at the armpit line. Pairs with shoulders for the V-taper score.',ser(18.6,.07,S_UP)),
+    6:D('Waist 33.0 in','−0.6 in','31.5 in',74,'Erectors and lower back, read through the waist band. Hinge quality this week: solid, 4 of 5.',ser(35.2,-.3,S_UP)),
+    7:D('L 15.1 · R 15.3','+0.2 in','16.2 in',58,'Biceps, flexed at the peak. Symmetry 98.7%. Target 2.5× wrist, the same as the calf.',ser(14.6,.1,S_UP)),
+    8:D('L 15.1 · R 15.3','+0.2 in','16.2 in',58,'Triceps share the upper-arm girth and make up two thirds of it. Press volume lands here.',ser(14.6,.1,S_UP)),
+    9:D('L 12.0 · R 12.1','+0.1 in','12.6 in',70,'Forearms 1 in below the elbow, relaxed. Grip work shows here first.',ser(11.7,.06,S_UP)),
+    11:D('33.0 in','−0.6 in','31.5 in',74,'Rectus abdominis, read through the waist at the navel. Waist-to-height 0.47. Milestone: 17% body fat by 11 Feb.',ser(35.2,-.3,S_UP)),
+    12:D('33.0 in','−0.6 in','31.5 in',74,'Obliques and serratus. The waist band drops fastest here as body fat falls.',ser(35.2,-.3,S_UP)),
+    13:D('Hips 39.5 in','−0.2 in','38.8 in',80,'Glutes at the widest point. Waist-to-hip 0.84. Squat and hinge volume show here first.',ser(40.4,-.12,S_UP)),
+    14:D('Hips 39.5 in','−0.2 in','38.8 in',80,'Hip flexors and pelvis. Shares the hip girth with the glutes.',ser(40.4,-.12,S_UP)),
+    15:D('L 23.8 · R 23.9','+0.1 in','24.6 in',64,'Quads, mid-thigh standing. Grecian ideal 1.75× knee. Symmetry 99.6%.',ser(23.3,.08,S_UP)),
+    16:D('L 23.8 · R 23.9','+0.1 in','24.6 in',64,'Hamstrings share the thigh girth. Hinge-pattern quality this week: solid, 4 of 5.',ser(23.3,.08,S_UP)),
+    17:D('L 23.8 · R 23.9','+0.1 in','24.6 in',64,'Adductors, inner thigh. Shares the thigh girth; wide-stance work lands here.',ser(23.3,.08,S_UP)),
+    18:D('L 15.2 · R 15.3','+0.1 in','16.2 in',55,'Calves at the widest point, standing. Target matches the arm. Slowest region: 0.3 in in 6 months.',ser(14.9,.06,S_UP)),
+    19:D('L 15.2 · R 15.3','+0.1 in','16.2 in',55,'Tibialis and shins. Shares the calf girth.',ser(14.9,.06,S_UP))},
+ f:{1:D('13.1 in','0.0 in','13.0 in',95,'Neck below the larynx, tape level. Feeds the US Navy estimate with waist and hips.',ser(13.2,-.02,S_UP)),
+    2:D('Shoulders 41.8 in','+0.2 in','43.0 in',70,'Upper traps and rhomboids. Row volume shows here first.',ser(41.0,.11,S_UP)),
+    3:D('Shoulders 41.8 in','+0.2 in','43.0 in',70,'Deltoids, measured as shoulder girth over the caps. Shoulder-to-waist 1.53.',ser(41.0,.11,S_UP)),
+    4:D('36.2 in','+0.1 in','36.5 in',78,'Band under the bust, tape level. Pairs with back width.',ser(35.8,.06,S_UP)),
+    5:D('Width 15.4 in','+0.2 in','Taper 1.60',66,'Lats at the armpit line. Row volume shows up here first.',ser(14.9,.07,S_UP)),
+    6:D('Waist 27.4 in','−0.6 in','26.5 in',76,'Erectors and lower back, read through the waist band. Hinge quality: hard, 5 of 5.',ser(29.0,-.23,S_UP)),
+    7:D('L 11.3 · R 11.4','+0.2 in','12.0 in',62,'Biceps, flexed at the peak. Symmetry 99.1%.',ser(10.9,.07,S_UP)),
+    8:D('L 11.3 · R 11.4','+0.2 in','12.0 in',62,'Triceps share the upper-arm girth. Press volume lands here.',ser(10.9,.07,S_UP)),
+    9:D('L 9.4 · R 9.5','+0.1 in','9.8 in',72,'Forearms 1 in below the elbow, relaxed.',ser(9.2,.04,S_UP)),
+    11:D('27.4 in','−0.6 in','26.5 in',76,'Rectus abdominis, read through the waist at the navel. Waist-to-height 0.42.',ser(29.0,-.23,S_UP)),
+    12:D('27.4 in','−0.6 in','26.5 in',76,'Obliques and serratus. The waist band drops fastest here.',ser(29.0,-.23,S_UP)),
+    13:D('Hips 38.1 in','−0.1 in','38.0 in',90,'Glutes at the widest point. Waist-to-hip 0.72.',ser(38.6,-.07,S_UP)),
+    14:D('Hips 38.1 in','−0.1 in','38.0 in',90,'Hip flexors and pelvis. Shares the hip girth with the glutes.',ser(38.6,-.07,S_UP)),
+    15:D('L 22.0 · R 22.1','+0.2 in','22.8 in',66,'Quads, mid-thigh standing. Symmetry 99.5%.',ser(21.4,.1,S_UP)),
+    16:D('L 22.0 · R 22.1','+0.2 in','22.8 in',66,'Hamstrings share the thigh girth. Hinge quality: hard, 5 of 5.',ser(21.4,.1,S_UP)),
+    17:D('L 22.0 · R 22.1','+0.2 in','22.8 in',66,'Adductors, inner thigh. Shares the thigh girth.',ser(21.4,.1,S_UP)),
+    18:D('L 14.1 · R 14.1','0.0 in','14.6 in',60,'Calves at the widest point, standing. Slowest region to move.',ser(14.0,.014,S_UP)),
+    19:D('L 14.1 · R 14.1','0.0 in','14.6 in',60,'Tibialis and shins. Shares the calf girth.',ser(14.0,.014,S_UP))}
+};
+var RINGS=[
+ {k:'Chest',y:.43,part:'torso',rs:[4],side:1},
+ {k:'Waist',y:.24,part:'torso',rs:[11,12,6],side:1},
+ {k:'Hips',y:.02,part:'torso',rs:[13,14],side:1},
+ {k:'Arm',y:.34,part:'arm',rs:[7,8],side:-1},
+ {k:'Thigh',y:-.2,part:'leg',rs:[15,16,17],side:-1},
+ {k:'Calf',y:-.56,part:'leg',rs:[18,19],side:-1}
+];
+var RINGVAL={m:{Chest:'41.6',Waist:'33.0',Hips:'39.5',Arm:'15.3',Thigh:'23.9',Calf:'15.3'},f:{Chest:'36.2',Waist:'27.4',Hips:'38.1',Arm:'11.4',Thigh:'22.1',Calf:'14.1'}};
+function ringFit(pos,ring){var pts=[];var th=0.012;while(pts.length<10&&th<0.05){pts=[];for(var i=0;i<N;i++){var x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];if(Math.abs(y-ring.y)>th)continue;var ax=Math.abs(x);if(ring.part==='torso'&&ax>0.22)continue;if(ring.part==='arm'&&(x<0.23))continue;if(ring.part==='leg'&&(x<0.01||ax>0.3))continue;pts.push([x,z]);}th*=1.5;}
+ var minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;pts.forEach(function(p){minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);minz=Math.min(minz,p[1]);maxz=Math.max(maxz,p[1]);});
+ return {cx:(minx+maxx)/2,cz:(minz+maxz)/2,rx:(maxx-minx)/2+0.012,rz:(maxz-minz)/2+0.012,y:ring.y};}
+
+/* ---------- shaders ---------- */
+var VERT=[
+'attribute float aHeat;attribute float aSel;',
+'varying vec3 vN;varying vec3 vP;varying vec3 vV;varying float vHeat;varying float vSel;',
+'void main(){vN=normalize(normalMatrix*normal);vP=position;vHeat=aHeat;vSel=aSel;vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}'
+].join('\n');
+var HALO_VERT=[
+'attribute float aHeat;attribute float aSel;',
+'varying vec3 vN;varying vec3 vP;varying vec3 vV;varying float vHeat;varying float vSel;',
+'void main(){vN=normalize(normalMatrix*normal);vP=position;vHeat=aHeat;vSel=aSel;float g=clamp(abs(aHeat),0.,1.)+aSel;vec3 p=position+normal*(.012+.03*g);vec4 mv=modelViewMatrix*vec4(p,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}'
+].join('\n');
+var COMMON=[
+'precision highp float;varying vec3 vN;varying vec3 vP;varying vec3 vV;varying float vHeat;varying float vSel;',
+'uniform float uMode;uniform float uTime;uniform float uPulse;uniform float uScan;uniform vec3 uGlow;uniform vec3 uCool;uniform vec3 uSelC;uniform vec3 uInner;uniform vec3 uRim;uniform vec3 uLine;'
+].join('\n');
+var FILL_FRAG=[COMMON,
+'float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}',
+'float noise(vec3 x){vec3 i=floor(x);vec3 f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}',
+'void main(){',
+' vec3 n=normalize(vN);vec3 v=normalize(vV);float facing=max(dot(n,v),0.);float fr=pow(1.-facing,2.2);',
+' vec3 L=normalize(vec3(-.5,.8,.7));float dif=max(dot(n,L),0.);float sp=pow(max(dot(reflect(-L,n),v),0.),48.);',
+' vec3 rv=reflect(-v,n);float env=smoothstep(-.2,.9,rv.y);',
+' float ha=clamp(abs(vHeat),0.,1.);vec3 hc=vHeat>0.?uGlow:uCool;vec3 hot=mix(hc,vec3(1.),ha*ha*.45);',
+' float sel=clamp(vSel,0.,1.)*(.7+.3*uPulse);',
+' float sc=exp(-abs(vP.y-uScan)*60.);',
+' vec3 col;float a;',
+' if(uMode<.5){',
+'  col=uInner*(.10+.22*facing)+uRim*fr*.85;',
+'  col+=hot*(ha*.32+ha*ha*.45)*(.7+.3*fr);',
+'  col+=uSelC*sel*(.30+.25*fr);',
+'  col*=.95+.05*sin(vP.y*320.+uTime*6.);',
+'  col+=vec3(.8,.95,1.)*sc*.8;',
+'  a=.18+.45*fr+ha*.35+sel*.35;',
+' }else if(uMode<1.5){',
+'  vec3 base=vec3(.93,.95,.98);',
+'  col=base*(.60+.40*dif)+fr*vec3(.6,.72,.85)*.45+vec3(1.)*sp*.3+env*.06;',
+'  col=mix(col,hc,ha*.72)+vec3(1.)*ha*ha*.12;',
+'  col=mix(col,uSelC,sel*.55);',
+'  col=mix(col,vec3(.1,.7,.85),sc*.8);a=.97;',
+' }else{',
+'  col=vec3(.075,.06,.10)*(.35+.65*dif)+fr*vec3(.45,.32,.18)*.55+vec3(1.,.85,.6)*sp*.45+vec3(.3,.22,.35)*env*.10;',
+'  col+=hot*(ha*.30+ha*ha*.40);',
+'  col+=uSelC*sel*.30;a=1.;',
+' }',
+' gl_FragColor=vec4(col,min(a,1.));}'
+].join('\n');
+var LINE_FRAG=[COMMON,
+'void main(){',
+' float facing=dot(normalize(vN),normalize(vV));float f=smoothstep(-.25,.45,facing);',
+' float ha=clamp(abs(vHeat),0.,1.);vec3 hc=vHeat>0.?uGlow:uCool;vec3 hot=mix(hc,vec3(1.),ha*ha*.55);',
+' float sel=clamp(vSel,0.,1.)*(.7+.3*uPulse);',
+' vec3 col;float a;',
+' if(uMode<.5){col=uLine*(.35+.65*f)+hot*ha*1.1+uSelC*sel*1.1;a=.11+.55*f+ha*.35+sel*.45;}',
+' else if(uMode<1.5){col=mix(uLine,hc,ha*.85);col=mix(col,uSelC,sel*.9);a=.10+.32*f+ha*.35+sel*.5;}',
+' else{col=uLine*(.22+.45*f)+hot*ha*.9+uSelC*sel;a=.10+.42*f+ha*.4+sel*.5;}',
+' gl_FragColor=vec4(col,min(a,1.));}'
+].join('\n');
+var HALO_FRAG=[COMMON,
+'void main(){float ha=clamp(abs(vHeat),0.,1.);vec3 hc=vHeat>0.?uGlow:uCool;float sel=clamp(vSel,0.,1.)*(.7+.3*uPulse);',
+' float k=(uMode>.5&&uMode<1.5)?.30:.55;vec3 c=hc*ha*k+uSelC*sel*k*.9;float a=(ha+sel)*k;gl_FragColor=vec4(c,min(a,1.));}'
+].join('\n');
+var RING_VERT='attribute float aT;attribute float aRing;varying float vT;varying float vRing;void main(){vT=aT;vRing=aRing;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+var RING_FRAG=[
+'precision highp float;varying float vT;varying float vRing;uniform float uMode;uniform float uSelRing;uniform float uHovRing;uniform vec3 uLine;uniform vec3 uGlow;uniform vec3 uSelC;uniform float uPulse;',
+'void main(){float dash=step(.42,fract(vT*36.));float on=abs(vRing-uSelRing)<.5?1.:0.;float hov=abs(vRing-uHovRing)<.5?1.:0.;',
+' float base=(uMode>.5&&uMode<1.5)?.55:.42;if(vRing>50.)base*=.6;',
+' vec3 col=mix(uLine,uSelC,max(on,hov*.7));float a=mix(base*dash,.95,on)*(1.-.0*hov)+hov*.3;if(on>.5)a*=(.8+.2*uPulse);',
+' gl_FragColor=vec4(col,min(a,1.));}'
+].join('\n');
+
+var MODES={
+ B:{mode:1,rim:[0,0,0],inner:[0,0,0],glow:[.91,.33,.23],cool:[.04,.62,.75],line:[.33,.39,.50],sel:[.03,.50,.62]},
+ C:{mode:2,rim:[0,0,0],inner:[0,0,0],glow:[.91,.64,.24],cool:[.54,.36,.96],line:[.85,.64,.30],sel:[1,.88,.55]}
+};
+var reduce=false;try{reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+function isDark(){var t=document.documentElement.getAttribute('data-theme');if(t==='dark')return true;if(t==='light')return false;try{return window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){return true;}}
+function v3(a){return new THREE.Vector3(a[0],a[1],a[2]);}
+function sstep(e0,e1,x){var t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t);}
+function spark(svg,vals){var w=100,h=28,mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mx-mn<1e-6)mx=mn+1;var d='';vals.forEach(function(v,i){var x=i/(vals.length-1)*w,y=h-3-(v-mn)/(mx-mn)*(h-6);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';});svg.innerHTML='<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="'+w+'" cy="'+(h-3-(vals[vals.length-1]-mn)/(mx-mn)*(h-6)).toFixed(1)+'" r="2.2" fill="currentColor"/>';}
+
+function init(canvas){
+ var mk=canvas.getAttribute('data-mode')||'T';if(mk==='T')mk=isDark()?'C':'B';var cfg=MODES[mk]||MODES.B;
+ var renderer;
+ try{renderer=new THREE.WebGLRenderer({canvas:canvas,alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'high-performance'});}
+ catch(e){fail(canvas,'WebGL is required for the live 3D body.');return;}
+ renderer.setClearColor(0x000000,0);
+ var scene=new THREE.Scene();
+ var camera=new THREE.PerspectiveCamera(44,1,.1,20);camera.position.set(0,0.0,2.72);camera.lookAt(0,-0.02,0);
+ var group=new THREE.Group();scene.add(group);
+ /* geometry */
+ var rest=new Float32Array(N*3),restN=new Float32Array(N*3),pos=new Float32Array(N*3),nor=new Float32Array(N*3);
+ var heatArr=new Float32Array(N),selArr=new Float32Array(N);
+ var geo=new THREE.BufferGeometry();
+ var posAttr=new THREE.BufferAttribute(pos,3);posAttr.setUsage(THREE.DynamicDrawUsage);
+ var norAttr=new THREE.BufferAttribute(nor,3);norAttr.setUsage(THREE.DynamicDrawUsage);
+ var heatAttr=new THREE.BufferAttribute(heatArr,1);heatAttr.setUsage(THREE.DynamicDrawUsage);
+ var selAttr=new THREE.BufferAttribute(selArr,1);selAttr.setUsage(THREE.DynamicDrawUsage);
+ geo.setAttribute('position',posAttr);geo.setAttribute('normal',norAttr);geo.setAttribute('aHeat',heatAttr);geo.setAttribute('aSel',selAttr);geo.setIndex(new THREE.BufferAttribute(data.tris,1));
+ var lgeo=new THREE.BufferGeometry();lgeo.setAttribute('position',posAttr);lgeo.setAttribute('normal',norAttr);lgeo.setAttribute('aHeat',heatAttr);lgeo.setAttribute('aSel',selAttr);lgeo.setIndex(new THREE.BufferAttribute(data.edges,1));
+ var restGeo=new THREE.BufferGeometry();var restAttr=new THREE.BufferAttribute(rest,3);restGeo.setAttribute('position',restAttr);restGeo.setIndex(new THREE.BufferAttribute(data.tris,1));
+ var U={uMode:{value:cfg.mode},uTime:{value:0},uPulse:{value:1},uScan:{value:0},uGlow:{value:v3(cfg.glow)},uCool:{value:v3(cfg.cool)},uSelC:{value:v3(cfg.sel)},uInner:{value:v3(cfg.inner)},uRim:{value:v3(cfg.rim)},uLine:{value:v3(cfg.line)},uSelRing:{value:-1},uHovRing:{value:-1}};
+ var fill=new THREE.ShaderMaterial({uniforms:U,vertexShader:VERT,fragmentShader:FILL_FRAG,transparent:true,depthWrite:cfg.mode!==0,side:cfg.mode===0?THREE.DoubleSide:THREE.FrontSide});
+ var line=new THREE.ShaderMaterial({uniforms:U,vertexShader:VERT,fragmentShader:LINE_FRAG,transparent:true,depthWrite:false});
+ var halo=new THREE.ShaderMaterial({uniforms:U,vertexShader:HALO_VERT,fragmentShader:HALO_FRAG,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,side:THREE.BackSide});
+ var haloMesh=new THREE.Mesh(geo,halo);haloMesh.renderOrder=0;group.add(haloMesh);
+ var mesh=new THREE.Mesh(geo,fill);mesh.renderOrder=1;group.add(mesh);
+ var lines=new THREE.LineSegments(lgeo,line);lines.renderOrder=2;group.add(lines);
+ /* rings + platform */
+ var SEG=72;var ringPos=new Float32Array((RINGS.length*SEG*2+2*SEG*2+24*2)*3),ringT=new Float32Array(ringPos.length/3),ringId=new Float32Array(ringPos.length/3);
+ var ringGeo=new THREE.BufferGeometry();var ringPosAttr=new THREE.BufferAttribute(ringPos,3);ringPosAttr.setUsage(THREE.DynamicDrawUsage);
+ ringGeo.setAttribute('position',ringPosAttr);ringGeo.setAttribute('aT',new THREE.BufferAttribute(ringT,1));ringGeo.setAttribute('aRing',new THREE.BufferAttribute(ringId,1));
+ var ringMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:RING_VERT,fragmentShader:RING_FRAG,transparent:true,depthWrite:false});
+ var ringObj=new THREE.LineSegments(ringGeo,ringMat);ringObj.renderOrder=3;group.add(ringObj);
+ var fits=[];
+ function buildRings(){var k=0;function put(x,y,z,t,id){ringPos[k*3]=x;ringPos[k*3+1]=y;ringPos[k*3+2]=z;ringT[k]=t;ringId[k]=id;k++;}
+  fits=RINGS.map(function(rg){return ringFit(rest,rg);});
+  fits.forEach(function(f,ri){for(var s=0;s<SEG;s++){var a0=s/SEG*Math.PI*2,a1=(s+1)/SEG*Math.PI*2;put(f.cx+Math.cos(a0)*f.rx,f.y,f.cz+Math.sin(a0)*f.rz,s/SEG,ri);put(f.cx+Math.cos(a1)*f.rx,f.y,f.cz+Math.sin(a1)*f.rz,(s+1)/SEG,ri);}});
+  [0.50,0.58].forEach(function(R,j){for(var s=0;s<SEG;s++){var a0=s/SEG*Math.PI*2,a1=(s+1)/SEG*Math.PI*2;put(Math.cos(a0)*R,-0.905,Math.sin(a0)*R,s/SEG*(j?1:0.5),99);put(Math.cos(a1)*R,-0.905,Math.sin(a1)*R,(s+1)/SEG*(j?1:0.5),99);}});
+  for(var tk=0;tk<24;tk++){var a=tk/24*Math.PI*2,r0=0.60,r1=tk%6===0?0.68:0.63;put(Math.cos(a)*r0,-0.905,Math.sin(a)*r0,0.25,98);put(Math.cos(a)*r1,-0.905,Math.sin(a)*r1,0.25,98);}
+  ringPosAttr.needsUpdate=true;ringGeo.attributes.aT.needsUpdate=true;ringGeo.attributes.aRing.needsUpdate=true;}
+ /* HUD: labels, leaders, card */
+ var wrap=canvas.parentNode;var label=wrap.querySelector('[data-region]');
+ var lab=wrap.querySelector('.mlabels');if(!lab){lab=document.createElement('div');lab.className='mlabels';wrap.appendChild(lab);}
+ lab.innerHTML='';var svgNS='http://www.w3.org/2000/svg';var lsvg=document.createElementNS(svgNS,'svg');lab.appendChild(lsvg);
+ var labelEls=RINGS.map(function(rg){var d=document.createElement('div');d.className='mlabel';d.innerHTML='<span></span> <b></b>';lab.appendChild(d);var ln=document.createElementNS(svgNS,'line');ln.setAttribute('stroke','currentColor');ln.setAttribute('stroke-width','1');lsvg.appendChild(ln);var dot=document.createElementNS(svgNS,'circle');dot.setAttribute('r','2');dot.setAttribute('fill','currentColor');lsvg.appendChild(dot);return {el:d,ln:ln,dot:dot};});
+ var card=document.querySelector(canvas.getAttribute('data-card')||'#none')||document.createElement('div');
+ card.innerHTML='<div class="rc-h"><span><span class="rc-name"></span> <em class="rc-state"></em></span><b class="rc-m"></b></div><div class="rc-row"><span>vs last scan</span><b class="rc-d"></b></div><div class="rc-row"><span>target</span><b class="rc-t"></b></div><div class="bar"><i class="rc-p"></i></div><svg class="rc-s" viewBox="0 0 100 28" preserveAspectRatio="none"></svg><div class="rc-note"></div>';
+ var cardEls={state:card.querySelector('.rc-state'),name:card.querySelector('.rc-name'),m:card.querySelector('.rc-m'),d:card.querySelector('.rc-d'),t:card.querySelector('.rc-t'),p:card.querySelector('.rc-p'),s:card.querySelector('.rc-s'),note:card.querySelector('.rc-note')};
+ /* state */
+ var femTarget=canvas.getAttribute('data-sex')==='1'?1:0,fem=femTarget,dirty=true;
+ var sw=wrap.querySelector('.sexsw');
+ if(sw){var btns=sw.querySelectorAll('button');Array.prototype.forEach.call(btns,function(b){b.classList.toggle('on',b.getAttribute('data-sex')===String(femTarget));b.addEventListener('click',function(){femTarget=this.getAttribute('data-sex')==='1'?1:0;Array.prototype.forEach.call(btns,function(x){x.classList.toggle('on',x===b);});});});}
+ var hover=-1,selected=-1,hoverPending=null,downX=0,downY=0,moved=false;
+ var drag=0,dragging=false,lastX=0,vel=0;
+ var ray=new THREE.Raycaster();var ndc=new THREE.Vector2();
+ function toNdc(e){var r=canvas.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);}
+ canvas.addEventListener('pointerdown',function(e){dragging=true;moved=false;downX=lastX=e.clientX;downY=e.clientY;try{canvas.setPointerCapture(e.pointerId);}catch(x){}canvas.style.cursor='grabbing';});
+ canvas.addEventListener('pointermove',function(e){if(dragging){var dx=e.clientX-lastX;lastX=e.clientX;if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>4)moved=true;if(moved){drag+=dx*0.012;vel=dx*0.012;}}else{toNdc(e);hoverPending=ndc.clone();}});
+ function up(e){var wasDrag=moved;dragging=false;canvas.style.cursor='grab';if(!wasDrag&&e.type==='pointerup'){toNdc(e);var r=pick(ndc);selected=(r===selected||r<0||!RD.m[r])?-1:r;U.uSelRing.value=ringFor(selected);updateCard();}}
+ canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+ canvas.addEventListener('pointerleave',function(){hover=-1;hoverPending=null;U.uHovRing.value=-1;});
+ function pick(v){ray.setFromCamera(v,camera);var hits=ray.intersectObject(mesh,false);if(!hits.length)return -1;var f=hits[0].face;return regionOf[f.a];}
+ function ringFor(r){for(var i=0;i<RINGS.length;i++)if(RINGS[i].rs.indexOf(r)>=0)return i;return -1;}
+ function sexKey(){return fem>0.5?'f':'m';}
+ var tourR=-1;
+ function updateCard(){var r=selected>=0?selected:(hover>=0&&RD.m[hover]?hover:tourR);var d=r>=0?RD[sexKey()][r]:null;if(!d)return;cardEls.name.textContent=RNAME[r];cardEls.state.textContent=selected>=0?'pinned':(hover===r?'hover':'tour');cardEls.m.textContent=d.m;cardEls.d.textContent=d.d;cardEls.t.textContent=d.t;cardEls.p.style.width=d.p+'%';cardEls.note.textContent=d.note;spark(cardEls.s,d.s);}
+ var visible=true;
+ if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(x){visible=x.isIntersecting;});},{rootMargin:'120px'}).observe(canvas);}
+ /* articulation weights (recomputed with the shape) */
+ var wHead=new Float32Array(N),wArm=new Float32Array(N),wBreath=new Float32Array(N),sideX=new Float32Array(N);
+ function rebuildRest(){shape(rest,fem);restAttr.needsUpdate=true;restGeo.computeVertexNormals();restN.set(restGeo.attributes.normal.array);
+  for(var i=0;i<N;i++){var x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2],ax=Math.abs(x);
+   wHead[i]=sstep(0.54,0.64,y);
+   wArm[i]=sstep(0.16,0.26,ax)*(1-sstep(0.56,0.62,y))*(y>0.1?1:sstep(0.30,0.42,ax));
+   wBreath[i]=sstep(0.08,0.2,y)*(1-sstep(0.5,0.58,y))*(1-sstep(0.18,0.26,ax));
+   sideX[i]=x<0?-1:1;}
+  buildRings();}
+ var tmp=new THREE.Vector3();
+ function deform(t){
+  var br=reduce?0:0.012*Math.sin(t*1.1);
+  var yaw=reduce?0:0.16*Math.sin(t*0.37)+0.05*Math.sin(t*0.9),pitch=reduce?0:0.05*Math.sin(t*0.53+1.);
+  var swing=reduce?0:0.05*Math.sin(t*0.6),abd=-0.38+(reduce?0:0.025*Math.sin(t*0.9+0.7));
+  var shift=reduce?0:0.01*Math.sin(t*0.45);
+  var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),spp=Math.sin(pitch);
+  for(var i=0;i<N;i++){var i3=i*3;var x=rest[i3],y=rest[i3+1],z=rest[i3+2],nx=restN[i3],ny=restN[i3+1],nz=restN[i3+2];
+   var wb=wBreath[i];if(wb>0){var s=1+br*wb;x*=s;z=(z)*s;}
+   var wh=wHead[i];if(wh>0){var py=y-0.56;var a1=yaw*wh,c1=Math.cos(a1),s1=Math.sin(a1);var rx=x*c1+z*s1,rz=-x*s1+z*c1;x=rx;z=rz;var rnx=nx*c1+nz*s1,rnz=-nx*s1+nz*c1;nx=rnx;nz=rnz;var a2=pitch*wh,c2=Math.cos(a2),s2=Math.sin(a2);var ry=py*c2-z*s2,rz2=py*s2+z*c2;y=ry+0.56;z=rz2;var rny=ny*c2-nz*s2,rnz2=ny*s2+nz*c2;ny=rny;nz=rnz2;}
+   var wa=wArm[i];if(wa>0){var sd=sideX[i];var px=x-sd*0.19,py2=y-0.50;var a3=swing*wa,c3=Math.cos(a3),s3=Math.sin(a3);var ry3=py2*c3-z*s3,rz3=py2*s3+z*c3;py2=ry3;z=rz3;var rny3=ny*c3-nz*s3,rnz3=ny*s3+nz*c3;ny=rny3;nz=rnz3;var a4=abd*wa*sd,c4=Math.cos(a4),s4=Math.sin(a4);var rx4=px*c4-py2*s4,ry4=px*s4+py2*c4;x=rx4+sd*0.19;y=ry4+0.50;var rnx4=nx*c4-ny*s4,rny4=nx*s4+ny*c4;nx=rnx4;ny=rny4;}
+   x+=shift*(y+0.9)/1.8;
+   pos[i3]=x;pos[i3+1]=y;pos[i3+2]=z;nor[i3]=nx;nor[i3+1]=ny;nor[i3+2]=nz;}
+  posAttr.needsUpdate=true;norAttr.needsUpdate=true;}
+ var w=0,h=0,start=performance.now(),lastRegion=-1,hot=new Float32Array(RNAME.length);
+ function resize(){var dpr=Math.min(window.devicePixelRatio||1,2);var cw=canvas.clientWidth,ch=canvas.clientHeight;if(!cw||!ch)return;if(cw!==w||ch!==h){w=cw;h=ch;renderer.setPixelRatio(dpr);renderer.setSize(cw,ch,false);camera.aspect=cw/ch;camera.updateProjectionMatrix();lsvg.setAttribute('viewBox','0 0 '+cw+' '+ch);}}
+ var proj=new THREE.Vector3();
+ function placeLabels(){var sk=sexKey();
+  fits.forEach(function(f,ri){var rg=RINGS[ri];var L=labelEls[ri];var best=null,bx=rg.side>0?-1e9:1e9;
+   for(var s=0;s<SEG;s+=3){var a=s/SEG*Math.PI*2;tmp.set(f.cx+Math.cos(a)*f.rx,f.y,f.cz+Math.sin(a)*f.rz);group.localToWorld(tmp);tmp.project(camera);var sx=(tmp.x+1)/2*w,sy=(1-tmp.y)/2*h;if(rg.side>0?sx>bx:sx<bx){bx=sx;best=[sx,sy];}}
+   if(!best)return;var lx=rg.side>0?w-10:10;var ly=Math.min(Math.max(best[1],28),h-40);
+   var on=(selected>=0&&rg.rs.indexOf(selected)>=0)||(selected<0&&hover>=0&&rg.rs.indexOf(hover)>=0);
+   L.el.classList.toggle('on',on);L.el.style.left=rg.side>0?'auto':lx+'px';L.el.style.right=rg.side>0?'10px':'auto';L.el.style.top=ly+'px';
+   L.el.firstElementChild.textContent=rg.k;L.el.lastElementChild.textContent=RINGVAL[sk][rg.k]+' in';
+   var ex=rg.side>0?w-10-L.el.offsetWidth-6:10+L.el.offsetWidth+6;
+   L.ln.setAttribute('x1',best[0]);L.ln.setAttribute('y1',best[1]);L.ln.setAttribute('x2',ex);L.ln.setAttribute('y2',ly);L.dot.setAttribute('cx',best[0]);L.dot.setAttribute('cy',best[1]);});}
+ function frame(now){
+  requestAnimationFrame(frame);
+  if(!visible)return;resize();if(!w)return;
+  var t=(now-start)/1000;
+  if(!dragging){vel*=0.92;drag+=vel;}
+  if(Math.abs(fem-femTarget)>0.001){fem+=(femTarget-fem)*0.08;dirty=true;}else if(fem!==femTarget){fem=femTarget;dirty=true;}
+  if(dirty){rebuildRest();dirty=false;updateCard();}
+  deform(t);
+  group.rotation.y=drag+(reduce?0:0.42*Math.sin(t*0.22));
+  if(hoverPending){var hr=pick(hoverPending);hoverPending=null;if(hr!==hover){hover=hr;U.uHovRing.value=selected<0?ringFor(hover):-1;if(selected<0)updateCard();}canvas.style.cursor=dragging?'grabbing':(hover>=0&&RD.m[hover]?'pointer':'grab');}
+  /* heat: tour (A/C) or heatmap (B); selection / hover mask */
+  var phase=reduce?0:(t/2.6)%TOUR.length;var i0=Math.floor(phase),frc=phase-i0;var r0=TOUR[i0],r1=TOUR[(i0+1)%TOUR.length];
+  var pulse=reduce?1:(0.75+0.25*Math.sin(t*3.0));U.uPulse.value=pulse;
+  for(var k=0;k<hot.length;k++)hot[k]=0;
+  if(cfg.mode===1){for(k=0;k<hot.length;k++)hot[k]=BHEAT[k];if(selected<0){hot[r0]+=(1-frc)*0.4*pulse*Math.sign(BHEAT[r0]||1);hot[r1]+=frc*0.4*pulse*Math.sign(BHEAT[r1]||1);}}
+  else if(selected<0){hot[r0]=(1-frc)*pulse;hot[r1]=frc*pulse;}
+  var act=[];for(k=0;k<hot.length;k++)if(hot[k]!==0)act.push(k);
+  var selR=selected>=0?selected:hover;var sm=selR>=0?MASK[selR]:null;
+  for(var i=0;i<N;i++){var hv=0;for(var j=0;j<act.length;j++)hv+=hot[act[j]]*MASK[act[j]][i];heatArr[i]=hv;selArr[i]=sm?sm[i]:0;}
+  heatAttr.needsUpdate=true;selAttr.needsUpdate=true;
+  var region=selected>=0?selected:(frc<0.5?r0:r1);
+  if(region!==lastRegion){lastRegion=region;if(label)label.textContent=RNAME[region];tourR=frc<0.5?r0:r1;if(selected<0&&hover<0)updateCard();}
+  U.uTime.value=reduce?0:t;U.uScan.value=reduce?0.25:-0.95+((t*0.33)%2.0);
+  renderer.render(scene,camera);
+  placeLabels();
+ }
+ requestAnimationFrame(frame);
+}
+canvases.forEach(init);
+
+/* ---------- vitals monitor ---------- */
+function initVitals(el){
+ var cv=el.querySelector('canvas.vcv');if(!cv)return;var ctx=cv.getContext('2d');if(!ctx)return;
+ var host=el.closest('.mock')||document.documentElement;var cs=getComputedStyle(host);
+ function cvar(a,b,d){var v=(cs.getPropertyValue(a)||'').trim();if(!v)v=(getComputedStyle(document.documentElement).getPropertyValue(b)||'').trim();return v||d;}
+ var line=cvar('--acc','--accent','#4D8DFF'),dim=cvar('--lab','--muted','#8E97B3'),acc2=cvar('--acc2','--accent','#7C5CFF');
+ var hrEl=el.querySelector('[data-hr]'),hb=el.querySelector('.hb');
+ var W=0,H=0,dpr=1,start=performance.now(),ecg=null,rsp=null,lastX=-1,lastBeat=-1,bpm=56,sweep=4.6,hrShown=56;
+ function ecgY(ph){function g(c,w,a){var d=(ph-c)/w;return a*Math.exp(-d*d);}return g(.12,.03,.12)+g(.27,.012,-.10)+g(.30,.011,1.0)+g(.335,.014,-.26)+g(.56,.055,.28);}
+ var visible=true;if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(x){visible=x.isIntersecting;});},{rootMargin:'120px'}).observe(cv);}
+ function resize(){var w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;dpr=Math.min(window.devicePixelRatio||1,2);if(w!==W||h!==H){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ecg=new Float32Array(W);rsp=new Float32Array(W);for(var i=0;i<W;i++){ecg[i]=NaN;rsp[i]=NaN;}lastX=-1;}}
+ function sample(xi,t){var tt=t;var ph=(tt/(60/bpm))%1;ecg[xi]=ecgY(ph);rsp[xi]=Math.sin(tt/4.3*6.2831853);}
+ function frame(now){requestAnimationFrame(frame);if(!visible)return;resize();if(!W)return;
+  var t=(now-start)/1000;var x=Math.floor(((t%sweep)/sweep)*W);
+  if(reduce){x=W-1;}
+  if(lastX<0){for(var k=0;k<W;k++){sample(k,t-((x-k+W)%W)/W*sweep);}}
+  else if(x!==lastX){var k2=lastX;var n=(x-lastX+W)%W;for(var j=1;j<=n;j++){k2=(lastX+j)%W;sample(k2,t-((x-k2+W)%W)/W*sweep);}}
+  lastX=x;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=dim;ctx.globalAlpha=.35;for(var gx=8;gx<W;gx+=16){for(var gy=8;gy<H;gy+=16){ctx.fillRect(gx,gy,1,1);}}ctx.globalAlpha=1;
+  var midE=H*.44,ampE=H*.30,midR=H*.80,ampR=H*.09,gap=reduce?0:Math.max(14,W*.04);
+  ctx.lineWidth=1.2;ctx.strokeStyle=acc2;ctx.globalAlpha=.55;ctx.beginPath();var pen=false;
+  for(var i=0;i<W;i++){var ahead=(i-x+W)%W;if(ahead>0&&ahead<gap){pen=false;continue;}var y=midR-rsp[i]*ampR;if(isNaN(y)){pen=false;continue;}if(!pen){ctx.moveTo(i,y);pen=true;}else ctx.lineTo(i,y);}ctx.stroke();ctx.globalAlpha=1;
+  ctx.lineWidth=1.6;ctx.lineJoin='round';ctx.strokeStyle=line;
+  var seg=Math.max(8,Math.floor(W/24));
+  for(var s0=0;s0<W;s0+=seg){var s1=Math.min(W,s0+seg);var age=((x-s0+W)%W)/W;ctx.globalAlpha=.25+.75*(1-age);ctx.beginPath();pen=false;
+   for(var i2=s0;i2<=s1&&i2<W;i2++){var ah=(i2-x+W)%W;if(ah>0&&ah<gap){pen=false;continue;}var y2=midE-ecg[i2]*ampE;if(isNaN(y2)){pen=false;continue;}if(!pen){ctx.moveTo(i2,y2);pen=true;}else ctx.lineTo(i2,y2);}ctx.stroke();}
+  ctx.globalAlpha=1;
+  if(!reduce){var cy=midE-ecg[x]*ampE;ctx.fillStyle=line;ctx.shadowColor=line;ctx.shadowBlur=10;ctx.beginPath();ctx.arc(x,cy,2.2,0,6.2831853);ctx.fill();ctx.shadowBlur=0;}
+  var beat=Math.floor(t/(60/bpm));
+  if(beat!==lastBeat&&!reduce){lastBeat=beat;if(hb){hb.classList.add('on');setTimeout(function(){hb.classList.remove('on');},160);}if(hrEl&&beat%4===0){hrShown=55+Math.floor(Math.random()*3);hrEl.textContent=hrShown;}}
+ }
+ requestAnimationFrame(frame);
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-vitals]'),initVitals);
+})();
+</script>
