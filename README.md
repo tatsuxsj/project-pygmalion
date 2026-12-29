@@ -87,6 +87,8 @@ fly volumes create pyg_data --size 1
 fly deploy
 ```
 
+The app name in `fly.toml` is `pygmalion`; if Fly reports it taken, `fly launch` offers a new one and rewrites the file. Once the app exists, pushes to `main` can deploy themselves: add a `FLY_API_TOKEN` repository secret (`fly tokens create deploy`) and set the repository variable `FLY_DEPLOY` to `true`; the workflow in `.github/workflows/deploy.yml` runs the tests and then `flyctl deploy`.
+
 `render.yaml` does the same on Render (web service plus a persistent disk). Any Docker host works: mount a volume at `/data` and expose port 3000.
 
 **Serverless with hosted Postgres.** On Vercel or similar, the filesystem does not persist, so set `DATABASE_URL` to a Postgres database (Neon, Supabase, RDS). The schema is created on first start. Import the GitHub repository, add `DATABASE_URL`, deploy, or use the button, which asks for that one variable:

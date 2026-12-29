@@ -212,7 +212,7 @@ main{padding:0 0 48px}
   .ev .d{display:none}
   .nav a{padding:8px 7px}
 }
-@media (max-width: 520px){ .mside{grid-template-columns:1fr} .grid3,.grid4{grid-template-columns:1fr} }
+@media (max-width: 520px){ .mside{grid-template-columns:1fr} .grid3,.grid4{grid-template-columns:1fr} .acct span{display:none} .acct button{white-space:nowrap} }
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
 
 /* share card */
