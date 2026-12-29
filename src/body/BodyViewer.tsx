@@ -107,7 +107,7 @@ export function BodyViewer(props: BodyViewerProps) {
       let fits: RingFit[] = [];
       function buildRings(hs: number) {
         let k = 0; const put = (x: number, y: number, z: number, t: number, id: number) => { ringPos[k * 3] = x; ringPos[k * 3 + 1] = y; ringPos[k * 3 + 2] = z; ringT[k] = t; ringId[k] = id; k++; };
-        fits = RING_DEFS.map((rg) => ringFit(rest, N, { y: rg.y * hs, part: rg.part }));
+        fits = RING_DEFS.map((rg) => ringFit(rest, N, { y: rg.y * hs, part: rg.part }, seg.regionOf, seg.edges));
         fits.forEach((f, ri) => { for (let s = 0; s < SEG; s++) { const a0 = s / SEG * Math.PI * 2, a1 = (s + 1) / SEG * Math.PI * 2; put(f.cx + Math.cos(a0) * f.rx, f.y, f.cz + Math.sin(a0) * f.rz, s / SEG, ri); put(f.cx + Math.cos(a1) * f.rx, f.y, f.cz + Math.sin(a1) * f.rz, (s + 1) / SEG, ri); } });
         [0.50, 0.58].forEach((R, j) => { for (let s = 0; s < SEG; s++) { const a0 = s / SEG * Math.PI * 2, a1 = (s + 1) / SEG * Math.PI * 2; put(Math.cos(a0) * R, -0.905, Math.sin(a0) * R, s / SEG * (j ? 1 : 0.5), 99); put(Math.cos(a1) * R, -0.905, Math.sin(a1) * R, (s + 1) / SEG * (j ? 1 : 0.5), 99); } });
         for (let tk = 0; tk < 24; tk++) { const a = tk / 24 * Math.PI * 2, r0 = 0.60, r1 = tk % 6 === 0 ? 0.68 : 0.63; put(Math.cos(a) * r0, -0.905, Math.sin(a) * r0, 0.25, 98); put(Math.cos(a) * r1, -0.905, Math.sin(a) * r1, 0.25, 98); }
@@ -137,7 +137,7 @@ export function BodyViewer(props: BodyViewerProps) {
       // shape and articulation
       const wHead = new Float32Array(N), wArm = new Float32Array(N), wBreath = new Float32Array(N), sideX = new Float32Array(N);
       function buildShape(target: Float32Array, targetN: Float32Array, tgeo: THREE.BufferGeometry, tattr: THREE.BufferAttribute, p: BodyShapeParams) {
-        shape(data, target, p, Object.keys(p.girthsM).length === 0); fitGirths(target, N, p, seg); tattr.needsUpdate = true; tgeo.computeVertexNormals(); targetN.set(tgeo.attributes.normal.array as Float32Array);
+        shape(data, target, p); fitGirths(target, N, p, seg); tattr.needsUpdate = true; tgeo.computeVertexNormals(); targetN.set(tgeo.attributes.normal.array as Float32Array);
       }
       function rebuildRest(p: BodyShapeParams) {
         buildShape(rest, restN, restGeo, restAttr, p); const hs = p.heightScale;

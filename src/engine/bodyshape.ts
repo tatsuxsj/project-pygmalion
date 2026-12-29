@@ -23,9 +23,15 @@ export interface BodyShapeParams {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/**
+ * Muscle morph weight. The frame always reads as trained (floor 0.55 male, 0.45 female);
+ * FFMI moves it from there towards the maximum target.
+ */
 export function muscleBlend(sex: Sex, ffmi: number | null): number {
-  if (ffmi == null) return sex === "male" ? 0.55 : 0.4;
-  return sex === "male" ? clamp((ffmi - 17) / 8, 0, 1) : clamp((ffmi - 14) / 8, 0, 1);
+  const floor = sex === "male" ? 0.55 : 0.45;
+  if (ffmi == null) return floor + 0.15;
+  const t = sex === "male" ? clamp((ffmi - 18) / 7, 0, 1) : clamp((ffmi - 15) / 7, 0, 1);
+  return floor + (1 - floor) * t;
 }
 export function fatBlend(sex: Sex, bodyFatPct: number | null): number {
   if (bodyFatPct == null) return 0;

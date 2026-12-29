@@ -121,8 +121,8 @@ describe("sheet", () => {
 describe("body shape", () => {
   it("maps FFMI and body fat into morph blends and girth targets", async () => {
     const { bodyShapeParams, ellipsePerimeter, fatBlend, muscleBlend } = await import("./bodyshape");
-    expect(muscleBlend("male", 21)).toBeCloseTo(0.5, 5);
-    expect(muscleBlend("female", 18)).toBeCloseTo(0.5, 5);
+    expect(muscleBlend("male", 18)).toBeCloseTo(0.55, 5); expect(muscleBlend("male", 21)).toBeCloseTo(0.55 + 0.45 * 3 / 7, 5); expect(muscleBlend("male", 25)).toBe(1);
+    expect(muscleBlend("female", 15)).toBeCloseTo(0.45, 5); expect(muscleBlend("female", 18)).toBeCloseTo(0.45 + 0.55 * 3 / 7, 5);
     expect(fatBlend("male", 15)).toBe(0); expect(fatBlend("male", 33)).toBe(1); expect(fatBlend("male", 5)).toBeLessThan(0);
     const p = bodyShapeParams({ sex: "male", heightCm: 180 }, { chest: 104, upperArmL: 38, upperArmR: 39 }, 21, 15);
     expect(p.girthsM.chest).toBeCloseTo(1.04, 5); expect(p.girthsM.upperArm).toBeCloseTo(0.385, 5); expect(p.girthsM.waist).toBeUndefined();

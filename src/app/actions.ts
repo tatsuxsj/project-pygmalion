@@ -52,7 +52,7 @@ export async function saveProfile(fd: FormData) {
     targetBodyFatPct: num(fd.get("targetBodyFatPct")),
   });
   const user = await requireUser();
-  const id = await activeProfileId();
+  const id = await activeProfileId({ allowNew: true });
   await upsertProfile(id, parsed, user.id);
   revalidatePath("/");
   redirect("/");

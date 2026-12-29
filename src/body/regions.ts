@@ -38,10 +38,10 @@ export const MUSCLE_NOTE: string[] = [
 export const TOUR: MuscleId[] = [4, 3, 2, 5, 7, 8, 9, 11, 12, 6, 13, 14, 15, 16, 17, 18, 19, 1];
 
 export const RING_DEFS = [
-  { k: "chest" as RegionKey, label: "Chest", y: 0.43, part: "torso" as const, side: 1 },
+  { k: "chest" as RegionKey, label: "Chest", y: 0.40, part: "torso" as const, side: 1 },
   { k: "waist" as RegionKey, label: "Waist", y: 0.24, part: "torso" as const, side: 1 },
   { k: "hips" as RegionKey, label: "Hips", y: 0.02, part: "torso" as const, side: 1 },
   { k: "upperArm" as RegionKey, label: "Arm", y: 0.34, part: "arm" as const, side: -1 },
-  { k: "thigh" as RegionKey, label: "Thigh", y: -0.2, part: "leg" as const, side: -1 },
-  { k: "calf" as RegionKey, label: "Calf", y: -0.56, part: "leg" as const, side: -1 },
+  { k: "thigh" as RegionKey, label: "Thigh", y: -0.14, part: "leg" as const, side: -1 },
+  { k: "calf" as RegionKey, label: "Calf", y: -0.48, part: "leg" as const, side: -1 },
 ];
