@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { claimUnownedProfiles, countUsers, createUser, findUserByEmail } from "@/db/repo";
 import { hashPassword, passwordProblem, verifyPassword } from "@/auth/password";
-import { endSession, signupPolicy, startSession } from "@/auth/session";
+import { authRequired, endSession, signupPolicy, startSession } from "@/auth/session";
 import { clearLimit, rateLimited } from "@/auth/ratelimit";
 
 const email = z.string().trim().toLowerCase().email().max(254);
@@ -25,6 +25,7 @@ export async function signupOpen(): Promise<boolean> {
 }
 
 export async function signUp(fd: FormData) {
+  if (!authRequired()) redirect("/");
   const next = safeNext(fd.get("next"));
   if (!(await signupOpen())) redirect("/sign-in?error=closed");
   const parsedEmail = email.safeParse(fd.get("email"));
@@ -44,6 +45,7 @@ export async function signUp(fd: FormData) {
 }
 
 export async function signIn(fd: FormData) {
+  if (!authRequired()) redirect("/");
   const next = safeNext(fd.get("next"));
   const fail: (code: string) => never = (code) => redirect(`/sign-in?error=${code}` + (next !== "/" ? `&next=${encodeURIComponent(next)}` : ""));
   const parsedEmail = email.safeParse(fd.get("email"));
@@ -61,6 +63,7 @@ export async function signIn(fd: FormData) {
 }
 
 export async function signOut() {
+  if (!authRequired()) redirect("/");
   await endSession();
   redirect("/sign-in");
 }

@@ -3,7 +3,7 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Pwa } from "@/components/Pwa";
-import { currentUser } from "@/auth/session";
+import { authRequired, currentUser } from "@/auth/session";
 import { signOut } from "./auth-actions";
 
 export const metadata: Metadata = {
@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <a className="brand" href="/"><i aria-hidden="true" />Pygmalion · Status</a>
             {user && <Nav />}
             <div className="tools">
-              {user && <form action={signOut} className="acct"><span title={user.email}>{user.name}</span><button type="submit">Sign out</button></form>}
+              {user && authRequired() && <form action={signOut} className="acct"><span title={user.email}>{user.name}</span><button type="submit">Sign out</button></form>}
               <ThemeToggle />
             </div>
           </header>

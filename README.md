@@ -2,7 +2,7 @@
 
 A body scanner and status screen for your own stats. You log weight and measurements whenever you decide to; every save recomputes body composition, proportions, symmetry, metabolism and a D&D-style attribute block, and paints the change onto a real human mesh you can rotate and click.
 
-All four roadmap phases are implemented except pose presets (which need a rigged mesh): accounts with private profiles, profile intake, weigh-in, measurements, optional check-in, the composition engine, the append-only event log with history charts, the attribute sheet, the live 3D body with 21 selectable muscle regions, a body shape driven by your own girths and body fat, ghost overlays of past scans with a timeline scrubber, the full scan report, the vitals monitor strip, PWA install with offline logging, and the Bioscan (light) and Obsidian (dark) themes.
+All four roadmap phases are implemented except pose presets (which need a rigged mesh): optional accounts with private profiles, profile intake, weigh-in, measurements, optional check-in, the composition engine, the append-only event log with history charts, the attribute sheet, the live 3D body with 21 selectable muscle regions, a body shape driven by your own girths and body fat, ghost overlays of past scans with a timeline scrubber, the full scan report, the vitals monitor strip, PWA install with offline logging, and the Bioscan (light) and Obsidian (dark) themes.
 
 ## Run it
 
@@ -71,7 +71,9 @@ The app installs as a PWA (`public/manifest.webmanifest`, `public/sw.js`). The s
 
 ## Accounts
 
-Every page, action and API route needs a signed-in account. Accounts are email and password; passwords are hashed with scrypt, sessions are server-side rows keyed by a hash of a 256-bit cookie token, and the cookie is HttpOnly, SameSite=Lax and Secure in production. Sign-in attempts are rate limited per address.
+Accounts are off by default. On your own machine the app opens straight to the status screen, and every profile belongs to one implicit owner. Set `PYG_AUTH=required` to turn sign-in on, which the Dockerfile and hosting configs do.
+
+With accounts on, every page, action and API route needs a signed-in account. Accounts are email and password; passwords are hashed with scrypt, sessions are server-side rows keyed by a hash of a 256-bit cookie token, and the cookie is HttpOnly, SameSite=Lax and Secure in production. Sign-in attempts are rate limited per address.
 
 The first account to register becomes the owner and takes over any profiles that were seeded before accounts existed. After that, registration follows `PYG_SIGNUP`: `first` (default) closes it, `open` lets anyone with the URL register, `closed` blocks it entirely. One account can hold several profiles (People), and no account can see another's profiles, events or photos.
 

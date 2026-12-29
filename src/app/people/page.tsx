@@ -1,6 +1,6 @@
 import { listProfiles, listEvents } from "@/db/repo";
 import { activeProfileId } from "@/db/active";
-import { requireUser } from "@/auth/session";
+import { authRequired, requireUser } from "@/auth/session";
 import { createProfile, switchProfile } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export default async function PeoplePage() {
   return (
     <div className="page">
       <h1>People</h1>
-      <p className="lead">Your account can hold a household or a coach's roster. Each person has their own profile, events and photos; switching changes what every page shows in this browser. Other accounts never see these.</p>
+      <p className="lead">{authRequired() ? "Your account" : "This install"} can hold a household or a coach's roster. Each person has their own profile, events and photos; switching changes what every page shows in this browser.{authRequired() ? " Other accounts never see these." : ""}</p>
       <div className="timeline" style={{ marginTop: 20 }}>
         {people.length === 0 && <div className="ev"><span className="k">empty</span><span className="d" /><span className="p">No profiles yet.</span><span /></div>}
         {people.map((p, i) => (

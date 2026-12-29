@@ -8,6 +8,7 @@ const PUBLIC = new Set(["/sign-in", "/sign-up", "/api/health", "/manifest.webman
  * The cookie is only checked for presence here; pages, actions and routes verify it against the database.
  */
 export function middleware(req: NextRequest) {
+  if ((process.env.PYG_AUTH ?? "off").toLowerCase() !== "required") return NextResponse.next();
   const { pathname } = req.nextUrl;
   if (PUBLIC.has(pathname) || pathname.startsWith("/body/") || pathname.startsWith("/icon-")) return NextResponse.next();
   if (req.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();

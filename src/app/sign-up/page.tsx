@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { currentUser } from "@/auth/session";
+import { authRequired, currentUser } from "@/auth/session";
 import { countUsers } from "@/db/repo";
 import { signUp, signupOpen } from "../auth-actions";
 
@@ -15,7 +15,7 @@ const ERRORS: Record<string, string> = {
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
-  if (await currentUser()) redirect("/");
+  if (!authRequired() || (await currentUser())) redirect("/");
   if (!(await signupOpen())) redirect("/sign-in?error=closed");
   const first = (await countUsers()) === 0;
   return (

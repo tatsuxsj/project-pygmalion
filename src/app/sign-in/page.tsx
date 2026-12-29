@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { currentUser } from "@/auth/session";
+import { authRequired, currentUser } from "@/auth/session";
 import { signIn, signupOpen } from "../auth-actions";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ const ERRORS: Record<string, string> = {
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const sp = await searchParams;
-  if (await currentUser()) redirect("/");
+  if (!authRequired() || (await currentUser())) redirect("/");
   const open = await signupOpen();
   return (
     <div className="page auth">

@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createSession, deleteSession, getSession, touchSession, type User } from "@/db/repo";
+import { claimAllProfiles, createSession, createUser, deleteSession, findUserByEmail, getSession, touchSession, type User } from "@/db/repo";
 import { hashToken, newToken } from "./token";
 
 export const SESSION_COOKIE = "pyg-session";
@@ -10,8 +10,29 @@ const RENEW_BELOW_MS = 15 * 86_400_000;
 
 const cookieOpts = () => ({ httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: TTL_MS / 1000 });
 
+/**
+ * PYG_AUTH=required turns accounts on (hosted installs). Anything else is local mode: no sign-in,
+ * one implicit owner for everything on this machine.
+ */
+export const authRequired = () => (process.env.PYG_AUTH ?? "off").toLowerCase() === "required";
+
+const LOCAL_EMAIL = "local@pygmalion.local";
+let localUserPromise: Promise<User> | undefined;
+/** The implicit owner in local mode, created on first use; every profile is handed to it. */
+function localUser(): Promise<User> {
+  if (!localUserPromise) {
+    localUserPromise = (async () => {
+      const u = (await findUserByEmail(LOCAL_EMAIL)) ?? (await createUser(LOCAL_EMAIL, "You", "disabled"));
+      await claimAllProfiles(u.id);
+      return { id: u.id, email: u.email, name: u.name };
+    })().catch((e) => { localUserPromise = undefined; throw e; });
+  }
+  return localUserPromise;
+}
+
 /** The signed-in user for this request, memoised per request. Null when signed out or the session has expired. */
 export const currentUser = cache(async (): Promise<User | null> => {
+  if (!authRequired()) return localUser();
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;

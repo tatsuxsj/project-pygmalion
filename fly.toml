@@ -8,6 +8,7 @@ primary_region = "yyz"
 [env]
   PGLITE_DIR = "/data/pglite"
   PYG_SIGNUP = "first"
+  PYG_AUTH = "required"
 
 [[mounts]]
   source = "pyg_data"

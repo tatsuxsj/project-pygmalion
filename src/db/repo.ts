@@ -40,6 +40,12 @@ export async function upsertProfile(id: number, p: Omit<Profile, "id">, userId: 
   return { id, ...p };
 }
 
+/** Local mode: one implicit owner, so every profile on this machine belongs to it. */
+export async function claimAllProfiles(userId: number): Promise<void> {
+  const db = await getDb();
+  await db.update(profiles).set({ userId }).where(sql`${profiles.userId} IS DISTINCT FROM ${userId}`);
+}
+
 /** Give every unowned profile (seeded before accounts existed) to one account. */
 export async function claimUnownedProfiles(userId: number): Promise<number> {
   const db = await getDb();
